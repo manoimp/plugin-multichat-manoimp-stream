@@ -631,7 +631,7 @@ const server = http.createServer(async (req, res) => {
     } else { res.writeHead(404); return res.end(); }
     return json(res, { ok: true });
   }
-  const rotas = { '/': '/doca.html', '/doca': '/doca.html', '/overlay': '/overlay.html' };
+  const rotas = { '/': '/doca.html', '/doca': '/doca.html', '/overlay': '/overlay.html', '/contador': '/contador.html' };
   const arq = path.join(DIR, 'public', path.normalize(rotas[p] || p).replace(/^([\\/]\.\.)+/, ''));
   if (!arq.startsWith(path.join(DIR, 'public'))) { res.writeHead(403); return res.end(); }
   fs.readFile(arq, (err, data) => {

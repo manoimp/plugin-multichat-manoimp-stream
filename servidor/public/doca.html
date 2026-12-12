@@ -127,6 +127,20 @@
   .aud-total b.mudou { animation: pulso-aud .6s var(--ease); }
   @keyframes pulso-aud { 30% { color: var(--verm); transform: translateY(-2px); } }
 
+
+  /* copiar links */
+  .copiar-mini { width: 30px; height: 30px; display: grid; place-items: center; background: #262426; color: var(--gelo); flex: none; }
+  .copiar-mini:hover { background: var(--verm); color: var(--tp); } .copiar-mini svg { width: 15px; height: 15px; }
+  .links-lista { display: flex; flex-direction: column; gap: 5px; }
+  .lk { display: flex; align-items: center; gap: 8px; background: #1c1a1c; padding: 6px 6px 6px 10px; }
+  .lk span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .lk b { font: 600 12px/1.2 Poppins; color: var(--gelo); } .lk i { font: 500 10px/1 Poppins; color: var(--cinza); font-style: normal; }
+  .lk button { background: var(--verm); color: var(--tp); font: 700 11px/1 Poppins; padding: 7px 10px; }
+  .lk button.ok, .copiar-mini.ok { background: #2fb36d; color: #050403; }
+  .aviso { position: fixed; left: 50%; bottom: 60px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 9;
+    background: var(--gelo); color: var(--preto); font: 700 12px/1 Poppins; padding: 10px 14px; transition: .3s var(--ease); max-width: 90%; text-align: center; }
+  .aviso.on { opacity: 1; transform: translate(-50%, 0); }
+
   @keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes sai { to { opacity: 0; transform: translateX(-12px); } }
 </style>
@@ -162,7 +176,17 @@
   <label><span style="width:16px"></span><input id="cKkAppSec" type="password" autocomplete="off" placeholder="Client Secret da Kick"></label>
   <div class="dica">kick.com → Configurações → <b>Developer</b> → Create App (Redirect: http://localhost) → copie o Client ID e o Client Secret</div>
   <button class="btn verm" id="bSalvar">Salvar e reconectar</button>
-  <div class="links">Overlay no OBS (Fonte de Navegador 1920×1080): <code id="lOverlay"></code><br>Só o chat: <code id="lChat"></code><br>Só a fixada: <code id="lFix"></code></div>
+  <div class="secao">LINKS PARA O OBS · Fonte de Navegador (clique em copiar e cole no OBS)</div>
+  <div class="links-lista">
+    <div class="lk"><span><b>Contador de audiência</b><i>620×120 · total + cada plataforma</i></span><button data-link="/contador">Copiar</button></div>
+    <div class="lk"><span><b>Contador só o total</b><i>300×120</i></span><button data-link="/contador?modo=total">Copiar</button></div>
+    <div class="lk"><span><b>Contador vertical</b><i>200×300</i></span><button data-link="/contador?modo=vertical">Copiar</button></div>
+    <div class="lk"><span><b>Chat + mensagem fixada</b><i>1920×1080</i></span><button data-link="/overlay">Copiar</button></div>
+    <div class="lk"><span><b>Só o chat (balões)</b><i>520×900</i></span><button data-link="/overlay?so=chat">Copiar</button></div>
+    <div class="lk"><span><b>Só o chat (compacto)</b><i>940×170</i></span><button data-link="/overlay?so=chat&estilo=compacto&letra=16">Copiar</button></div>
+    <div class="lk"><span><b>Só a mensagem fixada (cartão)</b><i>700×560</i></span><button data-link="/overlay?so=fixada&estilo=cartao">Copiar</button></div>
+  </div>
+  <div class="dica">No OBS: Fontes → + → Fonte de Navegador → cole o link, coloque o tamanho indicado e posicione onde quiser. A fonte "Mano Imp Chat (overlay)" do plugin também funciona para o chat.</div>
   </div>
 
   <div class="aba" id="abaAparencia">
@@ -203,7 +227,9 @@
   <div class="aud-total"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5Zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
     <div><span class="aud-rot">AO VIVO AGORA</span><b id="audTotal">—</b></div></div>
   <div class="aud-plats" id="audPlats"></div>
+  <button class="copiar-mini" data-link="/contador" title="Copiar o link do contador para pôr na tela (Fonte de Navegador no OBS)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H6a2 2 0 0 0-2 2v12h2V3h10V1Zm3 4H10a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H10V7h9v14Z"/></svg></button>
 </div>
+<div class="aviso" id="aviso"></div>
 
 <div class="fixada" id="fixada">
   <div class="rot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3 21 8l-3 1-4 4 .5 4.5-1.5 1.5-4-4-5 5-1-1 5-5-4-4L5.5 9.5 10 10l4-4 1-3Z"/></svg>FIXADA NA LIVE · <span id="fixNome"></span></div>
@@ -227,7 +253,7 @@ const IC_X = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.3 5.7 12
 let cfg = {}, fixadaId = null;
 $('iTw').innerHTML = ICONE.twitch; $('iYt').innerHTML = ICONE.youtube; $('iKk').innerHTML = ICONE.kick;
 const base = location.origin;
-$('lOverlay').textContent = base + '/overlay'; $('lChat').textContent = base + '/overlay?so=chat'; $('lFix').textContent = base + '/overlay?so=fixada';
+
 
 const noFim = () => lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
 function rolar(forca) { if (forca || noFim()) { lista.scrollTop = lista.scrollHeight; pausa.classList.remove('ativa'); } else pausa.classList.add('ativa'); }
@@ -400,6 +426,22 @@ function mostrarAudiencia(a) {
   if (total !== null && totalAntes !== null && total !== totalAntes) { b.classList.remove('mudou'); void b.offsetWidth; b.classList.add('mudou'); }
   totalAntes = total;
 }
+
+// ---------------------------------------------------------------- copiar links para o OBS
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
+  document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok;
+}
+let avisoT = null;
+function avisar(t) { const a = $('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('on'), 2600); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-link]'); if (!b) return;
+  const link = 'http://127.0.0.1:8815' + b.dataset.link;
+  const ok = await copiarTexto(link);
+  avisar(ok ? 'Link copiado! No OBS: Fonte de Navegador → cole o link' : 'Não consegui copiar: ' + link);
+  if (ok) { b.classList.add('ok'); const txt = b.textContent; if (txt) b.textContent = 'Copiado!'; setTimeout(() => { b.classList.remove('ok'); if (txt) b.textContent = txt; }, 1800); }
+});
 </script>
 </body>
 </html>
