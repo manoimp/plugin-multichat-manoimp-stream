@@ -27,3 +27,33 @@ function conectar(aoEvento) {
   abrir();
 }
 const api = (acao, dados = {}) => fetch('/api/' + acao, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+
+// ---------------------------------------------------------------- aparência (aba Aparência da doca)
+// Aplica as cores/fontes/tamanhos escolhidos como variáveis CSS; o overlay e a doca usam essas variáveis.
+let VISUAL = {};
+function aplicarVisual(v) {
+  if (!v) return;
+  VISUAL = v;
+  const r = document.documentElement.style;
+  const mapa = { '--principal': v.principal, '--texto-principal': v.textoPrincipal, '--balao': v.balao, '--texto-balao': v.textoBalao,
+    '--etiqueta': v.etiqueta, '--texto-etiqueta': v.textoEtiqueta, '--neon': v.neon,
+    '--fonte-titulo': `"${v.fonteTitulo}", "League Gothic", sans-serif`, '--fonte-texto': `"${v.fonteTexto}", "Poppins", sans-serif`,
+    '--esc-chat': (v.tamanhoChat || 100) / 100, '--esc-fixada': (v.tamanhoFixada || 100) / 100,
+    '--raio': (v.cantos || 0) + 'px', '--caixa': v.maiusculas === false ? 'none' : 'uppercase' };
+  for (const [k, val] of Object.entries(mapa)) r.setProperty(k, val);
+  document.body.classList.toggle('chat-esquerda', v.chatLado === 'esquerda');
+  document.body.classList.toggle('fixada-cima', v.fixadaPosicao === 'cima');
+}
+
+// paletas prontas: um clique troca todas as cores de uma vez
+const PALETAS = {
+  'Mano Imp':  { principal: '#FF0037', textoPrincipal: '#050403', balao: '#F2F2F2', textoBalao: '#050403', etiqueta: '#050403', textoEtiqueta: '#F2F2F2', neon: '#FF0037' },
+  'Roxo':      { principal: '#9146FF', textoPrincipal: '#FFFFFF', balao: '#F4F0FF', textoBalao: '#1A1030', etiqueta: '#1A1030', textoEtiqueta: '#FFFFFF', neon: '#B98CFF' },
+  'Verde':     { principal: '#53FC18', textoPrincipal: '#050403', balao: '#F1FFE9', textoBalao: '#0B1A05', etiqueta: '#0B1A05', textoEtiqueta: '#E9FFE0', neon: '#53FC18' },
+  'Azul':      { principal: '#1E88FF', textoPrincipal: '#FFFFFF', balao: '#EEF5FF', textoBalao: '#061A33', etiqueta: '#061A33', textoEtiqueta: '#FFFFFF', neon: '#3FA0FF' },
+  'Rosa':      { principal: '#FF3EA5', textoPrincipal: '#1A0010', balao: '#FFF0F8', textoBalao: '#1A0010', etiqueta: '#1A0010', textoEtiqueta: '#FFE3F2', neon: '#FF5CB8' },
+  'Ouro':      { principal: '#FFC21A', textoPrincipal: '#1A1200', balao: '#FFF9E6', textoBalao: '#1A1200', etiqueta: '#1A1200', textoEtiqueta: '#FFE9A8', neon: '#FFD24D' },
+  'Noturno':   { principal: '#FF0037', textoPrincipal: '#FFFFFF', balao: '#16141A', textoBalao: '#F2F2F2', etiqueta: '#FF0037', textoEtiqueta: '#FFFFFF', neon: '#FF2D5E' },
+  'Gelo':      { principal: '#0F0F12', textoPrincipal: '#FFFFFF', balao: '#FFFFFF', textoBalao: '#0F0F12', etiqueta: '#0F0F12', textoEtiqueta: '#FFFFFF', neon: '#7FD4FF' },
+};
+const FONTES = ['League Gothic', 'Poppins', 'Arial', 'Segoe UI', 'Impact', 'Bahnschrift', 'Verdana', 'Trebuchet MS', 'Georgia', 'Consolas', 'Comic Sans MS'];

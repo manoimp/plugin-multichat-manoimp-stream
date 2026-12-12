@@ -6,14 +6,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="/fontes/fontes.css" rel="stylesheet">
 <style>
-  :root { --verm: #FF0037; --gelo: #F2F2F2; --preto: #050403; --fundo: #121112; --linha: #262426; --cinza: #8d898d; --kick: #53FC18;
+  :root { --verm: var(--principal, #FF0037); --tp: var(--texto-principal, #050403); --gelo: #F2F2F2; --preto: #050403; --fundo: #121112; --linha: #262426; --cinza: #8d898d; --kick: #53FC18;
     --ease: cubic-bezier(.16,1,.3,1); }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--gelo); font: 500 13px/1.35 Poppins, system-ui, sans-serif; }
   body { display: flex; flex-direction: column; overflow: hidden; }
   button { font: inherit; cursor: pointer; border: 0; }
 
-  header { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--verm); color: var(--preto); }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--verm); color: var(--tp); }
   header .marca { font: 400 22px/1 "League Gothic", sans-serif; letter-spacing: .04em; }
   header .marca b { font-weight: 400; background: var(--preto); color: var(--gelo); padding: 2px 6px 0; margin-right: 4px; }
   header .espaco { flex: 1; }
@@ -32,7 +32,7 @@
   .pilula.meio .ponto { background: #f5b400; }
   .pilula span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cinza); }
 
-  .fixada { display: none; margin: 8px 10px 0; background: var(--verm); color: var(--preto); padding: 8px 10px; position: relative; animation: entra .4s var(--ease); }
+  .fixada { display: none; margin: 8px 10px 0; background: var(--verm); color: var(--tp); padding: 8px 10px; position: relative; animation: entra .4s var(--ease); }
   .fixada.ativa { display: block; }
   .fixada .rot { font: 800 10px/1 Poppins; letter-spacing: .12em; display: flex; align-items: center; gap: 6px; }
   .fixada .rot svg { width: 12px; height: 12px; }
@@ -48,18 +48,18 @@
   .m .corpo { min-width: 0; flex: 1; word-wrap: break-word; }
   .m .nome { font-weight: 700; margin-right: 5px; }
   .m .tag { display: inline-block; font: 800 9px/1 Poppins; letter-spacing: .08em; padding: 3px 4px 2px; margin-right: 4px; vertical-align: 1px; background: var(--gelo); color: var(--preto); }
-  .m .tag.membro { background: var(--verm); } .m .tag.mod { background: #2fb36d; }
+  .m .tag.membro { background: var(--verm); color: var(--tp); } .m .tag.mod { background: #2fb36d; }
   .m .emote { height: 22px; vertical-align: middle; }
   .m .acoes { position: absolute; right: 0; top: 0; bottom: 0; align-items: center; padding: 0 8px 0 28px; background: linear-gradient(90deg, transparent, #1b191b 24px); display: flex; gap: 4px; opacity: 0; transform: translateX(6px); transition: .18s var(--ease); }
   .m:hover .acoes { opacity: 1; transform: none; }
   .acoes button { width: 26px; height: 26px; display: grid; place-items: center; background: var(--gelo); color: var(--preto); }
   .acoes button:hover { background: var(--verm); } .acoes svg { width: 14px; height: 14px; }
-  .m.mencao { margin: 3px 10px; padding: 7px 10px; background: #2b0d15; border-left-color: var(--verm);
-    box-shadow: inset 0 0 0 1px rgba(255,92,127,.85), 0 0 10px rgba(255,0,55,.55), 0 0 22px rgba(255,0,55,.25);
+  .m.mencao { margin: 3px 10px; padding: 7px 10px; background: color-mix(in srgb, var(--verm) 16%, #121112); border-left-color: var(--verm);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon, #FF0037) 70%, white), 0 0 10px color-mix(in srgb, var(--neon, #FF0037) 55%, transparent), 0 0 22px color-mix(in srgb, var(--neon, #FF0037) 25%, transparent);
     animation: entra .35s var(--ease), neon-doca 2.6s .4s ease-in-out infinite; }
-  .m.mencao .acoes { background: linear-gradient(90deg, transparent, #2b0d15 24px); }
-  .m .tag.marcou { background: var(--verm); color: var(--preto); }
-  @keyframes neon-doca { 50% { box-shadow: inset 0 0 0 1px rgba(255,92,127,.6), 0 0 6px rgba(255,0,55,.35), 0 0 14px rgba(255,0,55,.15); } }
+  .m.mencao .acoes { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--verm) 16%, #121112) 24px); }
+  .m .tag.marcou { background: var(--verm); color: var(--tp); }
+  @keyframes neon-doca { 50% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon, #FF0037) 50%, white), 0 0 6px color-mix(in srgb, var(--neon, #FF0037) 35%, transparent), 0 0 14px color-mix(in srgb, var(--neon, #FF0037) 15%, transparent); } }
   .m.alerta { background: var(--gelo); color: var(--preto); margin: 4px 10px; padding: 7px 10px; border-left: 4px solid var(--verm); }
   .m.alerta.kick { border-left-color: var(--kick); }
   .m.alerta .acoes { background: linear-gradient(90deg, transparent, var(--gelo) 24px); }
@@ -73,7 +73,7 @@
   footer { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--linha); flex-wrap: wrap; }
   .btn { background: #1c1a1c; color: var(--gelo); padding: 6px 9px; font-size: 11px; font-weight: 600; }
   .btn:hover { background: #2a272a; }
-  .btn.verm { background: var(--verm); color: var(--preto); }
+  .btn.verm { background: var(--verm); color: var(--tp); }
 
   .painel { display: none; padding: 10px; border-bottom: 1px solid var(--linha); background: #171517; }
   .painel.ativo { display: block; animation: entra .3s var(--ease); }
@@ -85,18 +85,48 @@
   .painel .links { font-size: 10px; color: var(--cinza); margin-top: 8px; word-break: break-all; }
   .painel .links code { color: var(--gelo); }
 
+
+  /* abas do painel de configuração */
+  .painel.ativo { max-height: 78vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+  .abas { display: flex; gap: 4px; margin-bottom: 10px; position: sticky; top: -10px; background: #171517; padding: 4px 0 6px; z-index: 2; }
+  .abas button { flex: 1; background: #1c1a1c; color: var(--cinza); font: 700 11px/1 Poppins; letter-spacing: .08em; padding: 8px 6px; }
+  .abas button.on { background: var(--verm); color: var(--tp); }
+  .aba { display: none; } .aba.on { display: block; animation: entra .25s var(--ease); }
+  .previa { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0d0b0c; margin-bottom: 4px; overflow: hidden; }
+  .previa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .paletas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .paletas button { background: #1c1a1c; color: var(--gelo); font: 600 10px/1.2 Poppins; padding: 6px 4px 5px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .paletas button:hover { background: #2a272a; }
+  .paletas .amostra { display: flex; width: 100%; height: 14px; }
+  .paletas .amostra i { flex: 1; }
+  .cor { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11px; color: var(--cinza); }
+  .cor span { flex: 1; }
+  .cor input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--linha); background: none; cursor: pointer; flex: none; }
+  .cor input[type=text] { width: 86px; flex: none; text-transform: uppercase; font-family: Consolas, monospace; }
+  .campo { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 11px; color: var(--cinza); }
+  .campo > span { flex: 1; }
+  .campo select { background: var(--preto); border: 1px solid var(--linha); color: var(--gelo); font: 500 12px Poppins; padding: 5px 6px; width: 150px; }
+  .campo input[type=range] { width: 120px; accent-color: var(--verm); }
+  .campo output { width: 38px; text-align: right; color: var(--gelo); font-weight: 600; }
+  .campo input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--verm); flex: none; }
+  .segmento { display: flex; gap: 0; }
+  .segmento button { background: #1c1a1c; color: var(--cinza); font: 600 11px/1 Poppins; padding: 7px 10px; }
+  .segmento button.on { background: var(--verm); color: var(--tp); }
+
   @keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes sai { to { opacity: 0; transform: translateX(-12px); } }
 </style>
 </head>
 <body>
 <header>
-  <div class="marca"><b>MANO IMP</b>MULTICHAT</div>
+  <div class="marca"><b id="marcaNome" hidden></b>MULTICHAT</div>
   <div class="espaco"></div>
-  <button class="btn-cab" id="bConfig" title="Canais e links"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
+  <button class="btn-cab" id="bConfig" title="Configurações: conexões e aparência"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
 </header>
 
 <div class="painel" id="painel">
+  <div class="abas"><button data-aba="abaConexoes" class="on">CONEXÕES</button><button data-aba="abaAparencia">APARÊNCIA</button></div>
+  <div class="aba on" id="abaConexoes">
   <label><span id="iTw"></span><input id="cTw" placeholder="canal da Twitch"></label>
   <label><span id="iYt"></span><input id="cYt" placeholder="@canal do YouTube ou link da live"></label>
   <label><span id="iKk"></span><input id="cKk" placeholder="canal da Kick"></label>
@@ -112,6 +142,31 @@
   <div class="dica">LivePix → dashboard → Configurações → API → <b>Nova Aplicação</b> (marque a permissão de ler mensagens)</div>
   <button class="btn verm" id="bSalvar">Salvar e reconectar</button>
   <div class="links">Overlay no OBS (Fonte de Navegador 1920×1080): <code id="lOverlay"></code><br>Só o chat: <code id="lChat"></code><br>Só a fixada: <code id="lFix"></code></div>
+  </div>
+
+  <div class="aba" id="abaAparencia">
+    <div class="previa"><iframe id="previa" title="Prévia do overlay"></iframe></div>
+    <div class="dica">Prévia ao vivo: o que você mudar aqui aparece na hora na live.</div>
+    <div class="secao">PALETAS PRONTAS</div>
+    <div class="paletas" id="paletas"></div>
+    <div class="secao">CORES</div>
+    <div id="cores"></div>
+    <div class="secao">TEXTO E TAMANHO</div>
+    <label class="campo"><span>Fonte dos títulos</span><select id="vFonteTitulo"></select></label>
+    <label class="campo"><span>Fonte das mensagens</span><select id="vFonteTexto"></select></label>
+    <label class="campo"><span>Títulos em MAIÚSCULAS</span><input type="checkbox" id="vMaiusculas"></label>
+    <label class="campo"><span>Tamanho do chat</span><input type="range" id="vTamanhoChat" min="60" max="160" step="5"><output></output></label>
+    <label class="campo"><span>Tamanho da fixada</span><input type="range" id="vTamanhoFixada" min="50" max="150" step="5"><output></output></label>
+    <label class="campo"><span>Cantos arredondados</span><input type="range" id="vCantos" min="0" max="28" step="1"><output></output></label>
+    <div class="secao">POSIÇÃO NO MODO COMPLETO</div>
+    <div class="campo"><span>Chat</span><div class="segmento" data-k="chatLado"><button data-v="esquerda">Esquerda</button><button data-v="direita">Direita</button></div></div>
+    <div class="campo"><span>Mensagem fixada</span><div class="segmento" data-k="fixadaPosicao"><button data-v="cima">Em cima</button><button data-v="baixo">Embaixo</button></div></div>
+    <div class="dica">Para colocar o chat e a fixada em qualquer lugar, use duas fontes no OBS: uma em "Só o chat" e outra em "Só a mensagem fixada".</div>
+    <div class="secao">NOMES</div>
+    <label class="campo"><span>Nome no topo da doca</span><input id="vNome" maxlength="24" placeholder="ex.: MANO IMP"></label>
+    <label class="campo"><span>Etiqueta das menções</span><input id="vTextoMencao" maxlength="32" placeholder="@ MARCOU O CANAL"></label>
+    <button class="btn" id="bPadrao">Restaurar aparência padrão</button>
+  </div>
 </div>
 
 <div class="status">
@@ -138,6 +193,7 @@
 <script src="/comum.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+let envioVisual = null, pendente = {};
 const lista = $('lista'), pausa = $('pausa');
 const IC_FIXAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3 21 8l-3 1-4 4 .5 4.5-1.5 1.5-4-4-5 5-1-1 5-5-4-4L5.5 9.5 10 10l4-4 1-3Z"/></svg>';
 const IC_X = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3 1.4 1.4Z"/></svg>';
@@ -206,6 +262,7 @@ function preencher(c) {
 function mostrarCfg(c) {
   cfg = c;
   if (!$('painel').classList.contains('ativo')) preencher(c);
+  if (c.visual) { aplicarVisual({ ...c.visual, ...pendente }); preencherVisual(c.visual); aplicarCampos({ ...c.visual, ...pendente }); }
 }
 $('iSl').innerHTML = ICONE.streamlabs; $('iSe').innerHTML = ICONE.streamelements; $('iLp').innerHTML = ICONE.livepix;
 document.querySelectorAll('.apagar').forEach(b => b.onclick = () => {
@@ -231,6 +288,66 @@ $('bSalvar').onclick = () => {
     streamlabsToken: $('cSl').value, seJwt: $('cSe').value, livepixId: $('cLpId').value, livepixSecret: $('cLpSec').value });
   $('painel').classList.remove('ativo');
 };
+
+// ---------------------------------------------------------------- abas e aparência
+document.querySelectorAll('.abas button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.abas button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.aba').forEach(a => a.classList.toggle('on', a.id === b.dataset.aba));
+  if (b.dataset.aba === 'abaAparencia' && !$('previa').src) $('previa').src = '/overlay?fundo=1&previa=1';
+});
+const CORES = [['principal', 'Cor principal (faixas, fixada, menções)'], ['textoPrincipal', 'Texto sobre a cor principal'],
+  ['balao', 'Balão das mensagens'], ['textoBalao', 'Texto do balão'], ['etiqueta', 'Etiqueta do nome'],
+  ['textoEtiqueta', 'Texto da etiqueta'], ['neon', 'Neon das menções']];
+$('cores').innerHTML = CORES.map(([k, rot]) => `<div class="cor"><span>${rot}</span><input type="color" data-k="${k}"><input type="text" data-k="${k}" maxlength="7" spellcheck="false"></div>`).join('');
+$('paletas').innerHTML = Object.entries(PALETAS).map(([nome, p]) =>
+  `<button data-paleta="${nome}"><span class="amostra"><i style="background:${p.principal}"></i><i style="background:${p.balao}"></i><i style="background:${p.etiqueta}"></i></span>${nome}</button>`).join('');
+for (const id of ['vFonteTitulo', 'vFonteTexto']) $(id).innerHTML = FONTES.map(f => `<option style="font-family:'${f}'">${f}</option>`).join('');
+
+function mudarVisual(parte) {
+  Object.assign(pendente, parte);
+  aplicarVisual({ ...VISUAL, ...pendente });               // a doca muda na hora
+  clearTimeout(envioVisual);
+  envioVisual = setTimeout(() => { api('config', { visual: pendente }); pendente = {}; }, 180);
+}
+function preencherVisual(v) {
+  if (!v) return;
+  $('marcaNome').textContent = v.nome || ''; $('marcaNome').hidden = !v.nome;
+  if (!$('painel').classList.contains('ativo')) aplicarCampos(v);
+}
+function aplicarCampos(v) {
+  document.querySelectorAll('#cores input').forEach(i => { if (document.activeElement !== i) i.value = i.type === 'color' ? v[i.dataset.k].toLowerCase() : v[i.dataset.k]; });
+  $('vFonteTitulo').value = v.fonteTitulo; $('vFonteTexto').value = v.fonteTexto; $('vMaiusculas').checked = v.maiusculas !== false;
+  for (const [id, k, suf] of [['vTamanhoChat', 'tamanhoChat', '%'], ['vTamanhoFixada', 'tamanhoFixada', '%'], ['vCantos', 'cantos', 'px']]) {
+    $(id).value = v[k]; $(id).nextElementSibling.textContent = v[k] + suf;
+  }
+  document.querySelectorAll('.segmento').forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v[sg.dataset.k])));
+  if (document.activeElement !== $('vNome')) $('vNome').value = v.nome || '';
+  if (document.activeElement !== $('vTextoMencao')) $('vTextoMencao').value = v.textoMencao || '';
+}
+$('cores').addEventListener('input', e => {
+  const i = e.target, k = i.dataset.k; if (!k) return;
+  let val = i.value.trim(); if (val && val[0] !== '#') val = '#' + val;
+  if (!/^#[0-9a-f]{6}$/i.test(val)) return;                 // espera a cor completa (#RRGGBB)
+  document.querySelectorAll(`#cores input[data-k="${k}"]`).forEach(x => { if (x !== i) x.value = x.type === 'color' ? val.toLowerCase() : val.toUpperCase(); });
+  mudarVisual({ [k]: val.toUpperCase() });
+});
+$('paletas').addEventListener('click', e => {
+  const b = e.target.closest('[data-paleta]'); if (!b) return;
+  const p = PALETAS[b.dataset.paleta]; mudarVisual(p); aplicarCampos({ ...VISUAL, ...p });
+});
+$('vFonteTitulo').onchange = e => mudarVisual({ fonteTitulo: e.target.value });
+$('vFonteTexto').onchange = e => mudarVisual({ fonteTexto: e.target.value });
+$('vMaiusculas').onchange = e => mudarVisual({ maiusculas: e.target.checked });
+for (const [id, k, suf] of [['vTamanhoChat', 'tamanhoChat', '%'], ['vTamanhoFixada', 'tamanhoFixada', '%'], ['vCantos', 'cantos', 'px']])
+  $(id).oninput = e => { e.target.nextElementSibling.textContent = e.target.value + suf; mudarVisual({ [k]: +e.target.value }); };
+document.querySelectorAll('.segmento').forEach(sg => sg.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  mudarVisual({ [sg.dataset.k]: b.dataset.v });
+});
+$('vNome').oninput = e => mudarVisual({ nome: e.target.value });
+$('vTextoMencao').oninput = e => { if (e.target.value.trim()) mudarVisual({ textoMencao: e.target.value }); };
+$('bPadrao').onclick = () => { clearTimeout(envioVisual); pendente = {}; api('config', { visual: null }); };
 </script>
 </body>
 </html>

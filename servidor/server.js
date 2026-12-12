@@ -13,13 +13,45 @@ const iDados = process.argv.indexOf('--dados');
 const DADOS = iDados > 0 && process.argv[iDados + 1] ? process.argv[iDados + 1] : DIR;
 try { fs.mkdirSync(DADOS, { recursive: true }); } catch {}
 const CFG_FILE = path.join(DADOS, 'config.json');
-const PADRAO = { porta: 8815, twitch: 'manoimp', youtube: '@manoimp', kick: 'mano_imp', kickChatroomId: '',
+// instalação nova começa sem canais: cada pessoa coloca os seus na engrenagem da doca
+const PADRAO = { porta: 8815, twitch: '', youtube: '', kick: '', kickChatroomId: '',
   maxChat: 12,
   // doações (segredos: ficam só neste PC, nunca vão para a doca nem para o overlay)
   streamlabsToken: '', seJwt: '', livepixId: '', livepixSecret: '' };
 const SEGREDOS = ['streamlabsToken', 'seJwt', 'livepixId', 'livepixSecret'];
+
+// aparência (aba Aparência da doca): o padrão é o visual do Mano Imp; cada pessoa muda como quiser
+const VISUAL_PADRAO = {
+  principal: '#FF0037', textoPrincipal: '#050403', balao: '#F2F2F2', textoBalao: '#050403',
+  etiqueta: '#050403', textoEtiqueta: '#F2F2F2', neon: '#FF0037',
+  fonteTitulo: 'League Gothic', fonteTexto: 'Poppins', maiusculas: true,
+  tamanhoChat: 100, tamanhoFixada: 100, cantos: 0,
+  chatLado: 'direita', fixadaPosicao: 'baixo',
+  nome: '', textoMencao: '@ MARCOU O CANAL' };
+const FONTES = ['League Gothic', 'Poppins', 'Arial', 'Segoe UI', 'Impact', 'Bahnschrift', 'Verdana', 'Trebuchet MS', 'Georgia', 'Consolas', 'Comic Sans MS'];
+function limparVisual(v) {
+  const o = { ...VISUAL_PADRAO };
+  if (!v || typeof v !== 'object') return o;
+  const cor = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : null;
+  const num = (n, a, b) => Number.isFinite(+n) ? Math.min(b, Math.max(a, Math.round(+n))) : null;
+  const txt = (t, max) => typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, max) : null;
+  for (const k of ['principal', 'textoPrincipal', 'balao', 'textoBalao', 'etiqueta', 'textoEtiqueta', 'neon']) o[k] = cor(v[k]) ?? o[k];
+  if (FONTES.includes(v.fonteTitulo)) o.fonteTitulo = v.fonteTitulo;
+  if (FONTES.includes(v.fonteTexto)) o.fonteTexto = v.fonteTexto;
+  if (typeof v.maiusculas === 'boolean') o.maiusculas = v.maiusculas;
+  o.tamanhoChat = num(v.tamanhoChat, 60, 160) ?? o.tamanhoChat;
+  o.tamanhoFixada = num(v.tamanhoFixada, 50, 150) ?? o.tamanhoFixada;
+  o.cantos = num(v.cantos, 0, 28) ?? o.cantos;
+  if (['direita', 'esquerda'].includes(v.chatLado)) o.chatLado = v.chatLado;
+  if (['baixo', 'cima'].includes(v.fixadaPosicao)) o.fixadaPosicao = v.fixadaPosicao;
+  o.nome = txt(v.nome, 24) ?? o.nome;
+  o.textoMencao = txt(v.textoMencao, 32) || o.textoMencao;
+  return o;
+}
+
 let cfg = { ...PADRAO };
 try { cfg = { ...PADRAO, ...JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')) }; } catch {}
+cfg.visual = limparVisual(cfg.visual);
 const salvarCfg = () => fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2));
 // o que a doca/overlay podem ver: segredos viram só "tem ou não tem"
 function cfgPublica() {
@@ -500,6 +532,8 @@ const server = http.createServer(async (req, res) => {
     else if (acao === 'simular') simular();
     else if (acao === 'config') {
       const antes = { ...cfg };
+      if (b.visual === null) cfg.visual = { ...VISUAL_PADRAO };                 // restaurar padrão
+      else if (b.visual) cfg.visual = limparVisual({ ...cfg.visual, ...b.visual });
       for (const k of Object.keys(PADRAO)) {
         if (!(k in b) || k === 'porta') continue;
         if (SEGREDOS.includes(k)) {            // segredo: vazio = mantém o salvo; null = apaga
@@ -540,6 +574,8 @@ server.listen(cfg.porta, '127.0.0.1', () => {
     // modo demonstração (prints e testes do visual): não conecta em nada, só mensagens de exemplo
     Object.assign(status, { twitch: 'conectado: #manoimp', youtube: 'conectado: live', kick: 'conectado: mano_imp',
       streamlabs: 'conectado', streamelements: 'conectado', livepix: 'conectado' });
+    // canais de exemplo só na memória (nada é salvo), para as menções de exemplo acenderem
+    Object.assign(cfg, { twitch: cfg.twitch || 'manoimp', youtube: cfg.youtube || '@manoimp', kick: cfg.kick || 'mano_imp' });
     for (let i = 0; i < EXEMPLOS.length; i++) simular();
     fixada = msgs.find(m => m.user === 'Rafa Gamer') || null;
     log('modo demonstração: só mensagens de exemplo');

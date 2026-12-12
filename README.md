@@ -21,7 +21,22 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 | Doca de controle | Ações em cada mensagem | Configuração |
 |---|---|---|
 | ![Doca](docs/prints/doca.png) | ![Botões fixar e esconder](docs/prints/doca-acoes.png) | ![Canais e tokens](docs/prints/doca-config.png) |
-| Status das 6 conexões, mensagem fixada no topo e o chat junto | Passe o mouse: **fixar** na live ou **esconder** | Canais e tokens, com o caminho de onde pegar cada um |
+| Status das 6 conexões, mensagem fixada no topo e o chat junto | Passe o mouse: **fixar** na live ou **esconder** | Aba Conexões: canais e tokens, com o caminho de onde pegar cada um |
+
+## Personalize do seu jeito
+
+Na engrenagem da doca, a aba **Aparência** muda o visual da live na hora, com uma prévia ao vivo:
+
+- **8 paletas prontas** (Mano Imp, Roxo, Verde, Azul, Rosa, Ouro, Noturno, Gelo) ou **qualquer cor**: principal, texto sobre ela, balão, texto do balão, etiqueta do nome, texto da etiqueta e o **neon das menções**.
+- **Fontes** dos títulos e das mensagens, com a opção de títulos em **MAIÚSCULAS**.
+- **Tamanho** do chat e da mensagem fixada, e **cantos arredondados**.
+- **Posição** no modo Completo: chat à esquerda ou à direita, fixada em cima ou embaixo. Para posição livre, use duas fontes, uma em "Só o chat" e outra em "Só a mensagem fixada".
+- **Nomes**: o nome no topo da doca e o texto da etiqueta das menções (ex.: `@ MARCOU O IMP`).
+- **Restaurar aparência padrão** volta ao visual original.
+
+| Aba Aparência | Roxo · chat à esquerda · fixada em cima | Noturno | Verde · cantos arredondados |
+|---|---|---|---|
+| ![Aba Aparência](docs/prints/doca-aparencia.png) | ![Tema roxo](docs/prints/tema-roxo.png) | ![Tema noturno](docs/prints/tema-noturno.png) | ![Tema verde](docs/prints/tema-verde.png) |
 
 ## Como funciona
 
@@ -56,7 +71,7 @@ flowchart LR
    - **Docas → Mano Imp Chat**: o painel de controle.
    - **Fontes → + → Mano Imp Chat (overlay)**: o que aparece na live. Nas propriedades você escolhe entre completo, só o chat ou só a mensagem fixada, e quanto tempo a mensagem leva para sumir.
    - **Ferramentas → Mano Imp Multichat**: recarregar, abrir no navegador, pasta de configuração e sobre.
-4. Na engrenagem da doca, coloque os seus canais e, se quiser, os tokens das doações.
+4. Na engrenagem da doca, aba **Conexões**, coloque os seus canais e, se quiser, os tokens das doações. Na aba **Aparência**, deixe o visual com a sua cara.
 
 Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (feito para o 33).
 
