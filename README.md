@@ -39,6 +39,17 @@ Na engrenagem da doca, a aba **Aparência** muda o visual da live na hora, com u
 |---|---|---|---|
 | ![Aba Aparência](docs/prints/doca-aparencia.png) | ![Tema roxo](docs/prints/tema-roxo.png) | ![Tema noturno](docs/prints/tema-noturno.png) | ![Tema verde](docs/prints/tema-verde.png) |
 
+## Estilos para telas prontas
+
+A fonte do overlay também funciona como **Fonte de Navegador** comum, com estilos extras no endereço:
+
+| Endereço | O que mostra |
+|---|---|
+| `http://127.0.0.1:8815/overlay?so=chat&estilo=compacto&letra=16` | chat compacto: cartão claro, traço na cor principal e só o ícone da plataforma |
+| `http://127.0.0.1:8815/overlay?so=fixada&estilo=cartao` | a mensagem fixada num cartão "◆ MENSAGEM DO CHAT" |
+
+As cores seguem a aba Aparência. `letra` muda o tamanho da letra do chat compacto.
+
 ## Como funciona
 
 ```mermaid
