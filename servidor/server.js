@@ -319,8 +319,10 @@ async function conectarKick() {
   const slug = (cfg.kick || '').trim().toLowerCase().replace(/^.*kick\.com\//, '').replace(/[^a-z0-9_-]/g, '');
   if (!slug) return setStatus('kick', 'desligado');
   setStatus('kick', 'conectando');
+  const gen = kick.gen = (kick.gen || 0) + 1;            // só a tentativa mais nova continua (nada de conexão duplicada)
   const sala = await idSalaKick(slug);
-  if (!sala) { setStatus('kick', 'não achei a sala do chat (preencha o ID da sala)'); kick.timer = setTimeout(conectarKick, 20000); return; }
+  if (gen !== kick.gen) return;
+  if (!sala) { setStatus('kick', 'a Kick bloqueou a consulta: preencha o ID da sala (Conexões)'); kick.timer = setTimeout(conectarKick, 60000); return; }
   const ws = new WebSocket(KICK_PUSHER);
   kick.ws = ws;
   ws.onmessage = ev => {
