@@ -94,7 +94,7 @@ flowchart LR
 
 ## Instalar
 
-1. Baixe o `Mano-Imp-Multichat-<versão>-Instalador.exe` em [Releases](https://github.com/manoimp/plugin-multichat-manoimp-stream/releases).
+1. Baixe o `Impstudio-MULTICHAT-<versão>-Instalador.exe` em [Releases](https://github.com/manoimp/plugin-multichat-manoimp-stream/releases).
 2. Feche o OBS e rode o instalador. O Windows pede permissão de administrador, porque o plugin vai para `C:\ProgramData\obs-studio\plugins`.
 3. Abra o OBS:
    - **Docas → Impstudio × MULTICHAT**: o painel de controle.
