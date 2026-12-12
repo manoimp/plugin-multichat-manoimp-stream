@@ -229,9 +229,17 @@ static std::string url_overlay(obs_data_t *s)
 		url += "?so=chat";
 	else if (modo && strcmp(modo, "fixada") == 0)
 		url += "?so=fixada";
+	auto junta = [&url](const std::string &par) { url += (url.find('?') == std::string::npos ? "?" : "&") + par; };
 	int sumir = (int)obs_data_get_int(s, "sumir");
 	if (sumir > 0)
-		url += std::string(url.find('?') == std::string::npos ? "?" : "&") + "sumir=" + std::to_string(sumir);
+		junta("sumir=" + std::to_string(sumir));
+	const char *estilo = obs_data_get_string(s, "estilo");
+	if (estilo && strcmp(estilo, "compacto") == 0) {
+		junta("estilo=compacto");
+		junta("letra=" + std::to_string((int)obs_data_get_int(s, "letra")));
+	} else if (estilo && strcmp(estilo, "cartao") == 0) {
+		junta("estilo=cartao");
+	}
 	return url;
 }
 
@@ -283,6 +291,8 @@ static void overlay_padroes(obs_data_t *s)
 	obs_data_set_default_int(s, "largura", 1920);
 	obs_data_set_default_int(s, "altura", 1080);
 	obs_data_set_default_int(s, "sumir", 0);
+	obs_data_set_default_string(s, "estilo", "baloes");
+	obs_data_set_default_int(s, "letra", 16);
 }
 
 static obs_properties_t *overlay_props(void *)
@@ -293,6 +303,12 @@ static obs_properties_t *overlay_props(void *)
 	obs_property_list_add_string(m, obs_module_text("Fonte.Modo.Completo"), "completo");
 	obs_property_list_add_string(m, obs_module_text("Fonte.Modo.Chat"), "chat");
 	obs_property_list_add_string(m, obs_module_text("Fonte.Modo.Fixada"), "fixada");
+	obs_property_t *e = obs_properties_add_list(p, "estilo", obs_module_text("Fonte.Estilo"), OBS_COMBO_TYPE_LIST,
+						    OBS_COMBO_FORMAT_STRING);
+	obs_property_list_add_string(e, obs_module_text("Fonte.Estilo.Baloes"), "baloes");
+	obs_property_list_add_string(e, obs_module_text("Fonte.Estilo.Compacto"), "compacto");
+	obs_property_list_add_string(e, obs_module_text("Fonte.Estilo.Cartao"), "cartao");
+	obs_properties_add_int_slider(p, "letra", obs_module_text("Fonte.Letra"), 10, 40, 1);
 	obs_properties_add_int(p, "largura", obs_module_text("Fonte.Largura"), 100, 7680, 10);
 	obs_properties_add_int(p, "altura", obs_module_text("Fonte.Altura"), 100, 4320, 10);
 	obs_properties_add_int(p, "sumir", obs_module_text("Fonte.Sumir"), 0, 600, 5);
