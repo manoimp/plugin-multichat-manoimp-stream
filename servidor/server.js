@@ -1,4 +1,4 @@
-// Mano Imp Multichat — servidor local do plugin do OBS
+// Impstudio × MULTICHAT — servidor local do plugin do OBS
 // Desenvolvido pelo Impstudio através de codificação de IA
 // Junta o chat da Twitch, do YouTube e da Kick num formato só e manda em tempo real
 // para a doca (controle) e para o overlay (o que aparece na live). Sem dependências: só Node.
@@ -700,7 +700,7 @@ server.on('error', e => {
   process.exit(0);
 });
 server.listen(cfg.porta, '127.0.0.1', () => {
-  log(`Mano Imp Multichat ${VERSAO} rodando`);
+  log(`Impstudio × MULTICHAT ${VERSAO} rodando`);
   log(`  Doca (controle):  http://127.0.0.1:${cfg.porta}/doca`);
   log(`  Overlay (live):   http://127.0.0.1:${cfg.porta}/overlay`);
   if (process.argv.includes('--demo')) {

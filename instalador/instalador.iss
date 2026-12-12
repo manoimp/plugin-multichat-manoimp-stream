@@ -1,4 +1,4 @@
-; Instalador do Mano Imp Multichat (plugin do OBS Studio)
+﻿; Instalador do Impstudio × MULTICHAT (plugin do OBS Studio)
 ; Desenvolvido pelo Impstudio através de codificação de IA
 #ifndef Versao
   #define Versao "1.0.0"
@@ -9,15 +9,15 @@
 
 [Setup]
 AppId={{6B3E2F7A-4C1D-4E8B-9A57-1F0D2C3B4A51}
-AppName=Mano Imp Multichat
+AppName=Impstudio × MULTICHAT
 AppVersion={#Versao}
-AppVerName=Mano Imp Multichat {#Versao}
+AppVerName=Impstudio × MULTICHAT {#Versao}
 AppPublisher=Impstudio
 AppPublisherURL=https://github.com/manoimp/plugin-multichat-manoimp-stream
 AppSupportURL=https://github.com/manoimp/plugin-multichat-manoimp-stream/issues
 AppComments=Desenvolvido pelo Impstudio através de codificação de IA
 VersionInfoCompany=Impstudio
-VersionInfoDescription=Mano Imp Multichat - plugin do OBS Studio
+VersionInfoDescription=Impstudio × MULTICHAT - plugin do OBS Studio
 VersionInfoCopyright=Impstudio - Desenvolvido pelo Impstudio através de codificação de IA
 DefaultDirName={commonappdata}\obs-studio\plugins\plugin-multichat-manoimp
 DisableDirPage=yes
@@ -31,7 +31,7 @@ OutputBaseFilename=Mano-Imp-Multichat-{#Versao}-Instalador
 Compression=lzma2/ultra
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayName=Mano Imp Multichat (plugin do OBS)
+UninstallDisplayName=Impstudio × MULTICHAT (plugin do OBS)
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
@@ -40,7 +40,7 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Messages]
 ptbr.WelcomeLabel2=Isto vai instalar o [name/ver] no OBS Studio.%n%nChat da Twitch, YouTube e Kick + doações do Streamlabs, StreamElements e LivePix num lugar só.%n%nFeche o OBS antes de continuar.%n%nDesenvolvido pelo Impstudio através de codificação de IA.
-ptbr.FinishedLabel=Pronto! Abra o OBS e procure:%n%n• Docas → Mano Imp Chat%n• Fontes → + → Mano Imp Chat (overlay)%n• Ferramentas → Mano Imp Multichat%n%nDesenvolvido pelo Impstudio através de codificação de IA.
+ptbr.FinishedLabel=Pronto! Abra o OBS e procure:%n%n• Docas → Impstudio × MULTICHAT%n• Fontes → + → Impstudio × MULTICHAT (overlay)%n• Ferramentas → Impstudio × MULTICHAT%n%nDesenvolvido pelo Impstudio através de codificação de IA.
 
 [Files]
 Source: "{#Origem}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -1,13 +1,13 @@
 /*
-Mano Imp Multichat — plugin do OBS Studio
+Impstudio × MULTICHAT — plugin do OBS Studio
 Desenvolvido pelo Impstudio através de codificação de IA.
 
 Junta o chat da Twitch, do YouTube e da Kick (e as doações do Streamlabs, StreamElements e LivePix)
 num lugar só. O plugin:
   1. liga o servidor do multichat (data/servidor) junto com o OBS e desliga quando o OBS fecha;
-  2. cria a doca "Mano Imp Chat" (controle: fixar e esconder mensagens);
-  3. registra a fonte "Mano Imp Chat (overlay)" (chat, mensagem fixada e alertas na live);
-  4. adiciona o menu Ferramentas → Mano Imp Multichat.
+  2. cria a doca "Impstudio × MULTICHAT" (controle: fixar e esconder mensagens);
+  3. registra a fonte "Impstudio × MULTICHAT (overlay)" (chat, mensagem fixada e alertas na live);
+  4. adiciona o menu Ferramentas → Impstudio × MULTICHAT.
 
 This program is free software; you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation; either version 2 of the
@@ -201,19 +201,19 @@ static void menu_pasta_config(void *)
 
 static void menu_sobre(void *)
 {
-	QMessageBox::about(static_cast<QWidget *>(obs_frontend_get_main_window()), "Mano Imp Multichat",
-			   QString::fromUtf8("<b>Mano Imp Multichat</b> v%1<br><br>"
+	QMessageBox::about(static_cast<QWidget *>(obs_frontend_get_main_window()), "Impstudio × MULTICHAT",
+			   QString::fromUtf8("<b>Impstudio × MULTICHAT</b> v%1<br><br>"
 					     "Chat da Twitch, YouTube e Kick + doações do Streamlabs, "
 					     "StreamElements e LivePix num lugar só.<br><br>"
-					     "Doca: <b>Docas → Mano Imp Chat</b><br>"
-					     "Overlay: <b>Fontes → + → Mano Imp Chat (overlay)</b><br><br>"
+					     "Doca: <b>Docas → Impstudio × MULTICHAT</b><br>"
+					     "Overlay: <b>Fontes → + → Impstudio × MULTICHAT (overlay)</b><br><br>"
 					     "<i>" CREDITO "</i><br>"
 					     "<a href='https://github.com/manoimp/plugin-multichat-manoimp-stream'>"
 					     "github.com/manoimp/plugin-multichat-manoimp-stream</a>")
 				   .arg(QString::fromUtf8(PLUGIN_VERSION)));
 }
 
-/* ------------------------------------------------------------------ fonte "Mano Imp Chat (overlay)"
+/* ------------------------------------------------------------------ fonte "Impstudio × MULTICHAT (overlay)"
    Embrulha uma Fonte de Navegador privada apontando para o overlay do servidor. */
 struct overlay_src {
 	obs_source_t *self;
@@ -398,7 +398,7 @@ bool obs_module_load(void)
 	obs_frontend_add_tools_menu_item(obs_module_text("Menu.Navegador"), menu_abrir_navegador, nullptr);
 	obs_frontend_add_tools_menu_item(obs_module_text("Menu.Pasta"), menu_pasta_config, nullptr);
 	obs_frontend_add_tools_menu_item(obs_module_text("Menu.Sobre"), menu_sobre, nullptr);
-	obs_log(LOG_INFO, "Mano Imp Multichat carregado (versão %s) - " CREDITO, PLUGIN_VERSION);
+	obs_log(LOG_INFO, "Impstudio × MULTICHAT carregado (versão %s) - " CREDITO, PLUGIN_VERSION);
 	return true;
 }
 
@@ -406,12 +406,12 @@ void obs_module_unload(void)
 {
 	obs_frontend_remove_event_callback(ao_evento, nullptr);
 	parar_servidor();
-	obs_log(LOG_INFO, "Mano Imp Multichat descarregado");
+	obs_log(LOG_INFO, "Impstudio × MULTICHAT descarregado");
 }
 
 const char *obs_module_name(void)
 {
-	return "Mano Imp Multichat";
+	return "Impstudio × MULTICHAT";
 }
 
 const char *obs_module_description(void)

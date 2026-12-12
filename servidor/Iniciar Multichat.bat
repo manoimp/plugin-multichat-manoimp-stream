@@ -1,5 +1,5 @@
 @echo off
-title Mano Imp Multichat
+title Impstudio x MULTICHAT
 cd /d "%~dp0"
 node server.js
 pause

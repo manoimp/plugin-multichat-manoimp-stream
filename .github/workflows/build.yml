@@ -72,14 +72,14 @@ jobs:
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          name: Mano Imp Multichat ${{ steps.versao.outputs.versao }}
+          name: Impstudio × MULTICHAT ${{ steps.versao.outputs.versao }}
           files: installer-out/*.exe
           body: |
-            **Mano Imp Multichat ${{ steps.versao.outputs.versao }}** — plugin do OBS Studio (Windows, OBS 30 ou mais novo).
+            **Impstudio × MULTICHAT ${{ steps.versao.outputs.versao }}** — plugin do OBS Studio (Windows, OBS 30 ou mais novo).
 
             Já tem o plugin? A doca avisa (ícone de atualizar piscando) e atualiza sozinha: clique no ícone → Atualizar agora.
 
             Baixe o `Mano-Imp-Multichat-...-Instalador.exe`, feche o OBS e instale.
-            Depois abra o OBS: **Docas → Mano Imp Chat** e **Fontes → + → Mano Imp Chat (overlay)**.
+            Depois abra o OBS: **Docas → Impstudio × MULTICHAT** e **Fontes → + → Impstudio × MULTICHAT (overlay)**.
 
             _Desenvolvido pelo Impstudio através de codificação de IA._

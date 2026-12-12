@@ -1,4 +1,4 @@
-# Mano Imp Multichat (etapa 1 · protótipo)
+# Impstudio × MULTICHAT (etapa 1 · protótipo)
 
 Junta o chat da **Twitch**, do **YouTube** e da **Kick** num lugar só: doca de controle no OBS + overlay na live.
 Visual das Streams: vermelho #FF0037, branco gelo, preto, League Gothic + Poppins. Kick em verde #53FC18.
@@ -7,7 +7,7 @@ Visual das Streams: vermelho #FF0037, branco gelo, preto, League Gothic + Poppin
 Dê dois cliques em `Iniciar Multichat.bat` (precisa do Node instalado). Deixe a janela aberta durante a live.
 
 ## Colocar no OBS
-1. **Doca de controle**: Docas → Doca de navegador personalizada → nome `Mano Imp Chat`, URL `http://127.0.0.1:8815/doca`
+1. **Doca de controle**: Docas → Doca de navegador personalizada → nome `Impstudio × MULTICHAT`, URL `http://127.0.0.1:8815/doca`
 2. **Overlay** (Fonte de Navegador 1920×1080): `http://127.0.0.1:8815/overlay`
    - só o chat: `http://127.0.0.1:8815/overlay?so=chat` (fonte do tamanho da coluna, ex. 520×900)
    - só a mensagem fixada: `http://127.0.0.1:8815/overlay?so=fixada` (ex. 840×500)

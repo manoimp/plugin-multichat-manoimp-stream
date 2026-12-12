@@ -1,4 +1,4 @@
-# Mano Imp Multichat · plugin do OBS Studio
+# Impstudio × MULTICHAT · plugin do OBS Studio
 
 Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamlabs**, do **StreamElements** e do **LivePix**, tudo num lugar só dentro do OBS. O plugin mostra alertas no chat, destaca quem marca o canal e fixa uma mensagem em destaque na live.
 
@@ -82,8 +82,8 @@ flowchart LR
     LP[LivePix<br/>API v2]
   end
   TW & YT & KK & SL & SE & LP --> S[Servidor do Multichat<br/>no seu PC · porta 8815]
-  S -- tempo real --> D[Doca<br/>Mano Imp Chat]
-  S -- tempo real --> O[Fonte<br/>Mano Imp Chat overlay]
+  S -- tempo real --> D[Doca<br/>Impstudio × MULTICHAT]
+  S -- tempo real --> O[Fonte<br/>Impstudio × MULTICHAT overlay]
   D -- fixar · esconder --> S
 ```
 
@@ -97,9 +97,9 @@ flowchart LR
 1. Baixe o `Mano-Imp-Multichat-<versão>-Instalador.exe` em [Releases](https://github.com/manoimp/plugin-multichat-manoimp-stream/releases).
 2. Feche o OBS e rode o instalador. O Windows pede permissão de administrador, porque o plugin vai para `C:\ProgramData\obs-studio\plugins`.
 3. Abra o OBS:
-   - **Docas → Mano Imp Chat**: o painel de controle.
-   - **Fontes → + → Mano Imp Chat (overlay)**: o que aparece na live. Nas propriedades você escolhe entre completo, só o chat ou só a mensagem fixada, e quanto tempo a mensagem leva para sumir.
-   - **Ferramentas → Mano Imp Multichat**: recarregar, abrir no navegador, pasta de configuração e sobre.
+   - **Docas → Impstudio × MULTICHAT**: o painel de controle.
+   - **Fontes → + → Impstudio × MULTICHAT (overlay)**: o que aparece na live. Nas propriedades você escolhe entre completo, só o chat ou só a mensagem fixada, e quanto tempo a mensagem leva para sumir.
+   - **Ferramentas → Impstudio × MULTICHAT**: recarregar, abrir no navegador, pasta de configuração e sobre.
 4. Na engrenagem da doca, aba **Conexões**, coloque os seus canais e, se quiser, os tokens das doações. Na aba **Aparência**, deixe o visual com a sua cara.
 
 Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (feito para o 33).

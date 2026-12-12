@@ -1,4 +1,4 @@
-# Mano Imp Multichat — plugin do OBS Studio
+# Impstudio × MULTICHAT — plugin do OBS Studio
 # Desenvolvido pelo Impstudio através de codificação de IA
 cmake_minimum_required(VERSION 3.28...3.30)
 
