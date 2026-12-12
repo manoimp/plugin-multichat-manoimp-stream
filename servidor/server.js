@@ -271,13 +271,26 @@ function partesKick(txt) {
 }
 async function idSalaKick(slug) {
   if (cfg.kickChatroomId) return cfg.kickChatroomId;
-  for (const v of ['v2', 'v1']) {
-    try {
-      const r = await fetch(`https://kick.com/api/${v}/channels/${slug}`, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
-      if (r.ok) { const j = await r.json(); if (j.chatroom?.id) return String(j.chatroom.id); }
-    } catch {}
+  // a Kick às vezes bloqueia a consulta por alguns segundos (Cloudflare): tenta 3 vezes
+  for (let t = 0; t < 3; t++) {
+    for (const v of ['v2', 'v1']) {
+      try {
+        const r = await fetch(`https://kick.com/api/${v}/channels/${slug}`, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+        if (r.ok) {
+          const j = await r.json();
+          if (j.chatroom?.id) {
+            const id = String(j.chatroom.id);
+            if (cfg.kickSalaGuardada !== `${slug}:${id}`) { cfg.kickSalaGuardada = `${slug}:${id}`; salvarCfg(); }
+            return id;
+          }
+        }
+      } catch {}
+    }
+    await dormir(2000);
   }
-  return null;
+  // não respondeu: usa a sala que já achou antes para este canal
+  const [s, id] = String(cfg.kickSalaGuardada || '').split(':');
+  return s === slug && id ? id : null;
 }
 async function conectarKick() {
   clearTimeout(kick.timer);
@@ -286,7 +299,7 @@ async function conectarKick() {
   if (!slug) return setStatus('kick', 'desligado');
   setStatus('kick', 'conectando');
   const sala = await idSalaKick(slug);
-  if (!sala) { setStatus('kick', 'não achei a sala do chat (preencha o ID da sala)'); kick.timer = setTimeout(conectarKick, 60000); return; }
+  if (!sala) { setStatus('kick', 'não achei a sala do chat (preencha o ID da sala)'); kick.timer = setTimeout(conectarKick, 20000); return; }
   const ws = new WebSocket(KICK_PUSHER);
   kick.ws = ws;
   ws.onmessage = ev => {
