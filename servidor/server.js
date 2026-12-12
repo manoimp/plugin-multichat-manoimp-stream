@@ -585,27 +585,50 @@ async function verificarAtualizacao() {
       const asset = (j.assets || []).find(a => /instalador.*\.exe$/i.test(a.name)) || (j.assets || []).find(a => /\.exe$/i.test(a.name));
       releaseInfo = asset ? { url: asset.browser_download_url, nome: asset.name, digest: asset.digest || '', tamanho: asset.size } : null;
       const tem = VERSAO !== 'dev' && maisNova(j.tag_name, VERSAO) && !!asset;
+      // se o instalador já foi aberto, continua "instalando" (não reativa o botão nem baixa de novo)
+      const estado = atualizacao.estado === 'instalando' && instaladorAberto() ? 'instalando' : 'ok';
       atualizacao = { ...atualizacao, nova: tem ? String(j.tag_name).replace(/^v/i, '') : null, notas: tem ? String(j.body || '').slice(0, 1200) : '',
-        pagina: j.html_url || atualizacao.pagina, verificado: Date.now(), estado: 'ok', erro: '' };
+        pagina: j.html_url || atualizacao.pagina, verificado: Date.now(), estado, erro: '' };
     }
   } catch (e) { atualizacao = { ...atualizacao, verificado: Date.now(), erro: e.message }; }
   enviar({ tipo: 'atualizacao', atualizacao });
   if (atualizacao.nova) log(`atualização disponível: ${VERSAO} -> ${atualizacao.nova}`);
 }
+// o instalador (Inno Setup) já está rodando? (nome do .exe da Release, ou o .tmp que ele cria)
+function instaladorAberto() {
+  try {
+    const lista = require('child_process').execSync('tasklist /FO CSV /NH', { windowsHide: true, encoding: 'utf8' });
+    return /"(Impstudio-MULTICHAT|Mano-Imp-Multichat)-[\d.]+-Instalador(\.tmp)?/i.test(lista);
+  } catch { return false; }
+}
 async function baixarEInstalar() {
   if (!atualizacao.nova || !releaseInfo) throw new Error('nenhuma atualização para instalar');
+  if (instaladorAberto()) {
+    atualizacao = { ...atualizacao, estado: 'instalando', erro: '' }; enviar({ tipo: 'atualizacao', atualizacao });
+    return;
+  }
   const u = new URL(releaseInfo.url);
   if (u.hostname !== 'github.com' || !u.pathname.startsWith(`/${REPO}/releases/download/`)) throw new Error('endereço do instalador inesperado');
-  atualizacao = { ...atualizacao, estado: 'baixando', erro: '' }; enviar({ tipo: 'atualizacao', atualizacao });
-  const r = await fetch(releaseInfo.url, { headers: { 'User-Agent': 'mano-imp-multichat' } });
-  if (!r.ok) throw new Error('download falhou (' + r.status + ')');
-  const dados = Buffer.from(await r.arrayBuffer());
-  const hash = require('crypto').createHash('sha256').update(dados).digest('hex');
-  if (releaseInfo.digest && releaseInfo.digest.toLowerCase() !== 'sha256:' + hash) throw new Error('o arquivo baixado não confere com o do GitHub (SHA-256)');
+  const sha = buf => 'sha256:' + require('crypto').createHash('sha256').update(buf).digest('hex');
   const pasta = path.join(require('os').tmpdir(), 'mano-imp-multichat-atualizacao');
   fs.mkdirSync(pasta, { recursive: true });
-  const arq = path.join(pasta, releaseInfo.nome.replace(/[^\w.\-]/g, '_'));
-  fs.writeFileSync(arq, dados);
+  let arq = path.join(pasta, releaseInfo.nome.replace(/[^\w.\-]/g, '_'));
+  // já baixado antes e íntegro? reaproveita (não baixa de novo)
+  let pronto = false;
+  try { pronto = !!releaseInfo.digest && sha(fs.readFileSync(arq)) === releaseInfo.digest.toLowerCase(); } catch {}
+  if (!pronto) {
+    atualizacao = { ...atualizacao, estado: 'baixando', erro: '' }; enviar({ tipo: 'atualizacao', atualizacao });
+    const r = await fetch(releaseInfo.url, { headers: { 'User-Agent': 'mano-imp-multichat' } });
+    if (!r.ok) throw new Error('download falhou (' + r.status + ')');
+    const dados = Buffer.from(await r.arrayBuffer());
+    if (releaseInfo.digest && releaseInfo.digest.toLowerCase() !== sha(dados)) throw new Error('o arquivo baixado não confere com o do GitHub (SHA-256)');
+    try { fs.writeFileSync(arq, dados); }
+    catch (e) {
+      if (e.code !== 'EBUSY' && e.code !== 'EPERM') throw e;
+      arq = arq.replace(/\.exe$/i, `-${Date.now()}.exe`);       // o arquivo antigo está preso: salva com outro nome
+      fs.writeFileSync(arq, dados);
+    }
+  }
   // abre pelo Explorer: o instalador roda fora do OBS (não é derrubado quando o OBS fecha) e o Windows pede a permissão
   require('child_process').spawn('explorer.exe', [arq], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
   atualizacao = { ...atualizacao, estado: 'instalando' }; enviar({ tipo: 'atualizacao', atualizacao });

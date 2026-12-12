@@ -639,7 +639,7 @@ function mostrarAtualizacao(a) {
   msg.classList.toggle('erro', !!a.erro);
   msg.textContent = a.erro ? 'Não deu: ' + a.erro
     : a.estado === 'baixando' ? 'Baixando o instalador do GitHub…'
-    : a.estado === 'instalando' ? 'Instalador aberto! Aceite a permissão do Windows; o OBS fecha, atualiza e abre de novo.'
+    : a.estado === 'instalando' ? 'O instalador já está aberto! Se não aparecer, procure "Impstudio × MULTICHAT … Instalador" na barra de tarefas (pode estar atrás do OBS). Aceite a permissão do Windows: o OBS fecha, atualiza e abre de novo.'
     : tem ? '' : (a.atual === 'dev' ? 'Versão de desenvolvimento (sem verificação).' : 'Você já está na versão mais nova.');
   $('attAtualizar').disabled = a.estado === 'baixando' || a.estado === 'instalando';
   if (tem && !attAvisado) { attAvisado = true; avisar(`Atualização disponível: versão ${a.nova}. Clique no ícone piscando no topo.`); }
