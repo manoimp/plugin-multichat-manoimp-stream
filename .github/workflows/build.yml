@@ -1,0 +1,82 @@
+# Compila o plugin do OBS e gera o instalador.
+# Push na main: gera o instalador como artefato. Tag v1.2.3: gera a Release com o instalador.
+# Desenvolvido pelo Impstudio através de codificação de IA
+name: Compilar plugin
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versão
+        id: versao
+        shell: pwsh
+        run: |
+          $v = (Get-Content buildspec.json | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          "versao=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Node portátil + servidor em data/servidor
+        shell: pwsh
+        run: |
+          $base = 'https://nodejs.org/dist/latest-v24.x'
+          $sums = (Invoke-WebRequest "$base/SHASUMS256.txt").Content
+          $linha = ($sums -split "`n") | Where-Object { $_ -match 'node-v[\d.]+-win-x64\.zip$' } | Select-Object -First 1
+          $hash, $zip = $linha.Trim() -split '\s+'
+          Invoke-WebRequest "$base/$zip" -OutFile node.zip
+          if ((Get-FileHash node.zip -Algorithm SHA256).Hash -ne $hash.ToUpper()) { throw 'hash do Node não confere' }
+          Expand-Archive node.zip -DestinationPath node-tmp
+          New-Item -ItemType Directory -Force data/servidor | Out-Null
+          Copy-Item (Get-ChildItem node-tmp -Recurse -Filter node.exe | Select-Object -First 1).FullName data/servidor/node.exe
+          Copy-Item servidor/server.js data/servidor/
+          Copy-Item servidor/public data/servidor/public -Recurse
+          Copy-Item (Get-ChildItem node-tmp -Recurse -Filter LICENSE | Select-Object -First 1).FullName data/servidor/NODE-LICENSE.txt
+          Write-Host "Node: $zip"
+
+      - name: Configurar (CMake)
+        run: cmake --preset windows-x64
+
+      - name: Compilar
+        run: cmake --build --preset windows-x64 --config RelWithDebInfo --parallel
+
+      - name: Montar pasta do plugin
+        run: cmake --install build_x64 --prefix release --config RelWithDebInfo
+
+      - name: Instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DVersao=${{ steps.versao.outputs.versao }}" "/DOrigem=$PWD\release\plugin-multichat-manoimp" instalador\instalador.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup falhou' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mano-Imp-Multichat-${{ steps.versao.outputs.versao }}
+          path: |
+            installer-out/*.exe
+            release/plugin-multichat-manoimp/**
+
+      - name: Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Mano Imp Multichat ${{ steps.versao.outputs.versao }}
+          files: installer-out/*.exe
+          body: |
+            **Mano Imp Multichat** — plugin do OBS Studio (Windows, OBS 30 ou mais novo).
+
+            Baixe o `Mano-Imp-Multichat-...-Instalador.exe`, feche o OBS e instale.
+            Depois abra o OBS: **Docas → Mano Imp Chat** e **Fontes → + → Mano Imp Chat (overlay)**.
+
+            _Desenvolvido pelo Impstudio através de codificação de IA._

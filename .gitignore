@@ -1,0 +1,13 @@
+# compilação
+/build_*/
+/release/
+/installer-out/
+*.lock.json
+/cmake/.CMakeBuildNumber
+.DS_Store
+
+# o servidor é copiado para data/servidor (com o node.exe) só na hora de compilar
+/data/servidor/
+
+# configuração local: tem os tokens das doações, NUNCA vai para o GitHub
+/servidor/config.json

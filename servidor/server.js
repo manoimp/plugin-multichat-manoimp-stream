@@ -1,0 +1,539 @@
+// Mano Imp Multichat — servidor local do plugin do OBS
+// Desenvolvido pelo Impstudio através de codificação de IA
+// Junta o chat da Twitch, do YouTube e da Kick num formato só e manda em tempo real
+// para a doca (controle) e para o overlay (o que aparece na live). Sem dependências: só Node.
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const DIR = __dirname;
+// dentro do OBS o plugin passa --dados <pasta> (config do plugin no AppData); rodando à mão, fica nesta pasta
+const iDados = process.argv.indexOf('--dados');
+const DADOS = iDados > 0 && process.argv[iDados + 1] ? process.argv[iDados + 1] : DIR;
+try { fs.mkdirSync(DADOS, { recursive: true }); } catch {}
+const CFG_FILE = path.join(DADOS, 'config.json');
+const PADRAO = { porta: 8815, twitch: 'manoimp', youtube: '@manoimp', kick: 'mano_imp', kickChatroomId: '',
+  lerTudo: false, lerAlertas: true, maxChat: 12,
+  // doações (segredos: ficam só neste PC, nunca vão para a doca nem para o overlay)
+  streamlabsToken: '', seJwt: '', livepixId: '', livepixSecret: '' };
+const SEGREDOS = ['streamlabsToken', 'seJwt', 'livepixId', 'livepixSecret'];
+let cfg = { ...PADRAO };
+try { cfg = { ...PADRAO, ...JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')) }; } catch {}
+const salvarCfg = () => fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2));
+// o que a doca/overlay podem ver: segredos viram só "tem ou não tem"
+function cfgPublica() {
+  const c = { ...cfg };
+  for (const k of SEGREDOS) c[k] = !!cfg[k];
+  return c;
+}
+
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
+
+// ---------------------------------------------------------------- estado + eventos (SSE)
+const msgs = [];            // últimas mensagens (todas as plataformas)
+let fixada = null;          // mensagem fixada no overlay
+const status = { twitch: 'desligado', youtube: 'desligado', kick: 'desligado', streamlabs: 'desligado', streamelements: 'desligado', livepix: 'desligado' };
+const clientes = new Set();
+
+function enviar(ev) {
+  const linha = `data: ${JSON.stringify(ev)}\n\n`;
+  for (const res of clientes) res.write(linha);
+}
+function setStatus(plat, s) { if (status[plat] !== s) { status[plat] = s; enviar({ tipo: 'status', status }); } }
+
+let seq = 0;
+function novaMsg(m) {
+  m.id = m.id || `${m.plat}-${Date.now()}-${++seq}`;
+  m.ts = Date.now();
+  m.texto = m.texto ?? m.partes.filter(p => p.t === 'texto').map(p => p.v).join('').trim();
+  msgs.push(m);
+  if (msgs.length > 300) msgs.shift();
+  enviar({ tipo: 'msg', msg: m });
+  if ((m.tipo === 'alerta' && cfg.lerAlertas) || (m.tipo === 'msg' && cfg.lerTudo)) falar(m);
+}
+function esconder(pred) {
+  for (const m of msgs) if (!m.oculta && pred(m)) {
+    m.oculta = true; enviar({ tipo: 'esconder', id: m.id });
+    if (fixada && fixada.id === m.id) { fixada = null; enviar({ tipo: 'fixar', msg: null }); }
+  }
+}
+
+// ---------------------------------------------------------------- voz (vozes do Windows, sai no áudio do PC)
+let voz = null;
+function processoVoz() {
+  if (voz && !voz.killed) return voz;
+  const ps = `[Console]::InputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech;
+$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;
+$v=$s.GetInstalledVoices()|?{$_.VoiceInfo.Culture.Name -eq 'pt-BR'}|select -First 1; if($v){$s.SelectVoice($v.VoiceInfo.Name)}
+$s.Rate=1; while(($l=[Console]::In.ReadLine()) -ne $null){ if($l.Trim()){ $s.Speak($l) } }`;
+  voz = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
+  voz.on('exit', () => { voz = null; });
+  return voz;
+}
+function falar(m) {
+  const pre = m.tipo === 'alerta' ? '' : `${m.user} disse: `;
+  const t = (pre + (m.tipo === 'alerta' ? m.titulo + '. ' + (m.texto || '') : m.texto)).replace(/[\r\n]+/g, ' ').slice(0, 300);
+  if (t.trim()) processoVoz().stdin.write(t + '\n');
+}
+function calarVoz() { if (voz) { voz.kill(); voz = null; } }
+
+// ---------------------------------------------------------------- TWITCH (chat IRC por WebSocket, leitura sem login)
+const twitch = { ws: null, tent: 0, timer: null };
+function tagsIRC(s) {
+  const o = {};
+  for (const kv of s.split(';')) {
+    const i = kv.indexOf('=');
+    o[kv.slice(0, i)] = kv.slice(i + 1).replace(/\\s/g, ' ').replace(/\\:/g, ';').replace(/\\\\/g, '\\');
+  }
+  return o;
+}
+function partesTwitch(texto, emotes) {
+  const cps = Array.from(texto);
+  if (!emotes) return [{ t: 'texto', v: texto }];
+  const pos = [];
+  for (const grupo of emotes.split('/')) {
+    const [id, faixas] = grupo.split(':');
+    for (const f of (faixas || '').split(',')) { const [a, b] = f.split('-').map(Number); pos.push({ a, b, id }); }
+  }
+  pos.sort((x, y) => x.a - y.a);
+  const partes = []; let i = 0;
+  for (const p of pos) {
+    if (p.a > i) partes.push({ t: 'texto', v: cps.slice(i, p.a).join('') });
+    partes.push({ t: 'emote', url: `https://static-cdn.jtvnw.net/emoticons/v2/${p.id}/default/dark/2.0`, v: cps.slice(p.a, p.b + 1).join('') });
+    i = p.b + 1;
+  }
+  if (i < cps.length) partes.push({ t: 'texto', v: cps.slice(i).join('') });
+  return partes;
+}
+function conectarTwitch() {
+  clearTimeout(twitch.timer);
+  if (twitch.ws) { twitch.ws.onclose = null; try { twitch.ws.close(); } catch {} twitch.ws = null; }
+  const canal = (cfg.twitch || '').trim().toLowerCase().replace(/^.*twitch\.tv\//, '').replace(/[^a-z0-9_]/g, '');
+  if (!canal) return setStatus('twitch', 'desligado');
+  setStatus('twitch', 'conectando');
+  const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  twitch.ws = ws;
+  ws.onopen = () => {
+    ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+    ws.send('PASS SCHMOOPIIE');
+    ws.send(`NICK justinfan${Math.floor(10000 + Math.random() * 80000)}`);
+    ws.send(`JOIN #${canal}`);
+  };
+  ws.onmessage = ev => {
+    for (const linha of String(ev.data).split('\r\n')) {
+      if (!linha) continue;
+      if (linha.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); continue; }
+      let resto = linha, tags = {};
+      if (resto[0] === '@') { const sp = resto.indexOf(' '); tags = tagsIRC(resto.slice(1, sp)); resto = resto.slice(sp + 1); }
+      let prefixo = '';
+      if (resto[0] === ':') { const sp = resto.indexOf(' '); prefixo = resto.slice(1, sp); resto = resto.slice(sp + 1); }
+      const ti = resto.indexOf(' :');
+      const cab = (ti >= 0 ? resto.slice(0, ti) : resto).split(' ');
+      const trailing = ti >= 0 ? resto.slice(ti + 2) : '';
+      const cmd = cab[0];
+      if (cmd === '366' || cmd === 'ROOMSTATE') { twitch.tent = 0; setStatus('twitch', 'conectado: #' + canal); }
+      const user = tags['display-name'] || prefixo.split('!')[0];
+      const badges = tags.badges || '';
+      const papel = { mod: /moderator/.test(badges), membro: /subscriber|founder/.test(badges), dono: /broadcaster/.test(badges), vip: /vip/.test(badges) };
+      if (cmd === 'PRIVMSG') {
+        let texto = trailing, acao = false;
+        if (texto.startsWith('\x01ACTION ')) { texto = texto.slice(8, -1); acao = true; }
+        const base = { id: 'tw-' + (tags.id || Date.now()), plat: 'twitch', user, cor: tags.color || '', papel, partes: partesTwitch(texto, tags.emotes), acao };
+        if (tags.bits) novaMsg({ ...base, tipo: 'alerta', alerta: 'bits', titulo: `${user} mandou ${tags.bits} bits`, valor: tags.bits });
+        else novaMsg({ ...base, tipo: 'msg' });
+      } else if (cmd === 'USERNOTICE') {
+        const id = tags['msg-id'];
+        const mapa = { sub: 'sub', resub: 'sub', subgift: 'gift', submysterygift: 'gift', raid: 'raid', anongiftpaidupgrade: 'sub', giftpaidupgrade: 'sub' };
+        if (!mapa[id]) continue;
+        novaMsg({ id: 'tw-' + (tags.id || Date.now()), plat: 'twitch', tipo: 'alerta', alerta: mapa[id], user: tags['msg-param-displayName'] || user, papel,
+          titulo: tags['system-msg'] || id, partes: trailing ? partesTwitch(trailing, tags.emotes) : [] });
+      } else if (cmd === 'CLEARMSG') {
+        const alvo = 'tw-' + tags['target-msg-id']; esconder(m => m.id === alvo);
+      } else if (cmd === 'CLEARCHAT' && trailing) {
+        const alvo = trailing.toLowerCase(); esconder(m => m.plat === 'twitch' && m.user.toLowerCase() === alvo);
+      }
+    }
+  };
+  ws.onclose = () => {
+    twitch.ws = null;
+    const espera = Math.min(30000, 2000 * 2 ** twitch.tent++);
+    setStatus('twitch', 'reconectando');
+    twitch.timer = setTimeout(conectarTwitch, espera);
+  };
+  ws.onerror = () => {};
+}
+
+// ---------------------------------------------------------------- YOUTUBE (lê o chat da página da live: sem cota de API)
+const yt = { gen: 0 };
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+const runsTexto = r => (r?.simpleText ?? (r?.runs || []).map(x => x.text || '').join('')) || '';
+function partesYT(runs) {
+  return (runs || []).map(r => r.emoji
+    ? { t: 'emote', url: r.emoji.image?.thumbnails?.at(-1)?.url, v: r.emoji.shortcuts?.[0] || '' }
+    : { t: 'texto', v: r.text || '' });
+}
+async function acharVideoYT(entrada) {
+  const e = (entrada || '').trim();
+  const direto = e.match(/(?:v=|youtu\.be\/|live\/)([\w-]{11})/) || e.match(/^([\w-]{11})$/);
+  if (direto) return direto[1];
+  const handle = e.replace(/^.*youtube\.com\//, '').replace(/\/.*$/, '');
+  const url = `https://www.youtube.com/${handle.startsWith('@') || handle.startsWith('channel/') ? handle : '@' + handle}/live`;
+  const html = await (await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'pt-BR', Cookie: 'SOCS=CAI; CONSENT=YES+1' } })).text();
+  const can = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/);
+  if (!can) return null;
+  if (!/"isLive":true|"isLiveNow":true/.test(html)) return null;
+  return can[1];
+}
+function itemYT(item) {
+  const r = item.liveChatTextMessageRenderer || item.liveChatPaidMessageRenderer || item.liveChatMembershipItemRenderer
+    || item.liveChatPaidStickerRenderer || item.liveChatSponsorshipsGiftPurchaseAnnouncementRenderer;
+  if (!r) return null;
+  const badges = (r.authorBadges || []).map(b => b.liveChatAuthorBadgeRenderer || {});
+  const papel = {
+    mod: badges.some(b => b.icon?.iconType === 'MODERATOR'), dono: badges.some(b => b.icon?.iconType === 'OWNER'),
+    membro: badges.some(b => b.customThumbnail), vip: false };
+  const user = runsTexto(r.authorName).replace(/^@/, '') ||
+    runsTexto(r.header?.liveChatSponsorshipsHeaderRenderer?.authorName).replace(/^@/, '');
+  const base = { id: 'yt-' + r.id, plat: 'youtube', user, papel, partes: partesYT(r.message?.runs) };
+  if (item.liveChatTextMessageRenderer) return { ...base, tipo: 'msg' };
+  if (item.liveChatPaidMessageRenderer) {
+    const v = runsTexto(r.purchaseAmountText);
+    return { ...base, tipo: 'alerta', alerta: 'superchat', valor: v, titulo: `Super Chat de ${user}: ${v}` };
+  }
+  if (item.liveChatPaidStickerRenderer) {
+    const v = runsTexto(r.purchaseAmountText);
+    return { ...base, tipo: 'alerta', alerta: 'superchat', valor: v, titulo: `Super Sticker de ${user}: ${v}` };
+  }
+  if (item.liveChatMembershipItemRenderer) {
+    return { ...base, tipo: 'alerta', alerta: 'sub', titulo: `${user} virou membro! ${runsTexto(r.headerSubtext)}`.trim() };
+  }
+  const h = r.header?.liveChatSponsorshipsHeaderRenderer;
+  return { ...base, tipo: 'alerta', alerta: 'gift', titulo: `${user}: ${runsTexto(h?.primaryText)}`, partes: [] };
+}
+async function loopYoutube(gen) {
+  while (gen === yt.gen) {
+    try {
+      if (!cfg.youtube) { setStatus('youtube', 'desligado'); return; }
+      setStatus('youtube', 'procurando live');
+      const vid = await acharVideoYT(cfg.youtube);
+      if (gen !== yt.gen) return;
+      if (!vid) { setStatus('youtube', 'sem live agora (tenta de novo em 1 min)'); await dormir(60000); continue; }
+      const page = await (await fetch(`https://www.youtube.com/live_chat?is_popout=1&v=${vid}`,
+        { headers: { 'User-Agent': UA, 'Accept-Language': 'pt-BR', Cookie: 'SOCS=CAI; CONSENT=YES+1' } })).text();
+      const chave = page.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1];
+      const versao = page.match(/"clientVersion":"([^"]+)"/)?.[1] || '2.20241201.00.00';
+      let cont = page.match(/"continuation":"([^"]+)"/)?.[1];
+      if (!chave || !cont) { setStatus('youtube', 'chat da live indisponível'); await dormir(60000); continue; }
+      setStatus('youtube', 'conectado: live ' + vid);
+      let falhas = 0;
+      while (gen === yt.gen && cont) {
+        const res = await fetch(`https://www.youtube.com/youtubei/v1/live_chat/get_live_chat?key=${chave}&prettyPrint=false`, {
+          method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: versao, hl: 'pt', gl: 'BR' } }, continuation: cont }) });
+        if (!res.ok) { if (++falhas > 3) break; await dormir(3000); continue; }
+        falhas = 0;
+        const j = await res.json();
+        const lc = j.continuationContents?.liveChatContinuation;
+        if (!lc) break;
+        for (const a of lc.actions || []) {
+          if (a.addChatItemAction) { const m = itemYT(a.addChatItemAction.item); if (m) novaMsg(m); }
+          else if (a.markChatItemAsDeletedAction) { const alvo = 'yt-' + a.markChatItemAsDeletedAction.targetItemId; esconder(m => m.id === alvo); }
+        }
+        const c = lc.continuations?.[0] || {};
+        const d = c.invalidationContinuationData || c.timedContinuationData || c.reloadContinuationData;
+        cont = d?.continuation;
+        await dormir(Math.max(1500, Math.min(6000, d?.timeoutMs || 3000)));
+      }
+      setStatus('youtube', 'live terminou ou caiu, procurando de novo');
+      await dormir(10000);
+    } catch (e) {
+      setStatus('youtube', 'erro: ' + e.message); await dormir(30000);
+    }
+  }
+}
+function conectarYoutube() { yt.gen++; loopYoutube(yt.gen); }
+
+// ---------------------------------------------------------------- KICK (WebSocket do chat, leitura sem login)
+const kick = { ws: null, tent: 0, timer: null };
+const KICK_PUSHER = 'wss://ws-us2.pusher.com/app/34bf7a0ff419a2a775b9?protocol=7&client=js&version=8.4.0-rc2&flash=false';
+function partesKick(txt) {
+  const partes = []; let i = 0;
+  for (const m of txt.matchAll(/\[emote:(\d+):([^\]]*)\]/g)) {
+    if (m.index > i) partes.push({ t: 'texto', v: txt.slice(i, m.index) });
+    partes.push({ t: 'emote', url: `https://files.kick.com/emotes/${m[1]}/fullsize`, v: m[2] });
+    i = m.index + m[0].length;
+  }
+  if (i < txt.length) partes.push({ t: 'texto', v: txt.slice(i) });
+  return partes;
+}
+async function idSalaKick(slug) {
+  if (cfg.kickChatroomId) return cfg.kickChatroomId;
+  for (const v of ['v2', 'v1']) {
+    try {
+      const r = await fetch(`https://kick.com/api/${v}/channels/${slug}`, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+      if (r.ok) { const j = await r.json(); if (j.chatroom?.id) return String(j.chatroom.id); }
+    } catch {}
+  }
+  return null;
+}
+async function conectarKick() {
+  clearTimeout(kick.timer);
+  if (kick.ws) { kick.ws.onclose = null; try { kick.ws.close(); } catch {} kick.ws = null; }
+  const slug = (cfg.kick || '').trim().toLowerCase().replace(/^.*kick\.com\//, '').replace(/[^a-z0-9_-]/g, '');
+  if (!slug) return setStatus('kick', 'desligado');
+  setStatus('kick', 'conectando');
+  const sala = await idSalaKick(slug);
+  if (!sala) { setStatus('kick', 'não achei a sala do chat (preencha o ID da sala)'); kick.timer = setTimeout(conectarKick, 60000); return; }
+  const ws = new WebSocket(KICK_PUSHER);
+  kick.ws = ws;
+  ws.onmessage = ev => {
+    let p; try { p = JSON.parse(ev.data); } catch { return; }
+    const dados = typeof p.data === 'string' ? (() => { try { return JSON.parse(p.data); } catch { return {}; } })() : (p.data || {});
+    if (p.event === 'pusher:connection_established') ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: `chatrooms.${sala}.v2` } }));
+    else if (p.event === 'pusher_internal:subscription_succeeded') { kick.tent = 0; setStatus('kick', 'conectado: ' + slug); }
+    else if (p.event === 'pusher:ping') ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
+    else if (p.event === 'App\\Events\\ChatMessageEvent') {
+      const s = dados.sender || {}; const b = (s.identity?.badges || []).map(x => x.type);
+      novaMsg({ id: 'kk-' + dados.id, plat: 'kick', tipo: 'msg', user: s.username || '?', cor: s.identity?.color || '',
+        papel: { mod: b.includes('moderator'), membro: b.includes('subscriber') || b.includes('founder'), dono: b.includes('broadcaster'), vip: b.includes('vip') },
+        partes: partesKick(dados.content || '') });
+    } else if (p.event === 'App\\Events\\MessageDeletedEvent') {
+      const alvo = 'kk-' + dados.message?.id; esconder(m => m.id === alvo);
+    } else if (p.event === 'App\\Events\\SubscriptionEvent') {
+      novaMsg({ plat: 'kick', tipo: 'alerta', alerta: 'sub', user: dados.username, papel: {}, partes: [],
+        titulo: `${dados.username} se inscreveu${dados.months > 1 ? ` (${dados.months} meses)` : ''}!` });
+    } else if (p.event === 'App\\Events\\GiftedSubscriptionsEvent') {
+      const n = (dados.gifted_usernames || []).length;
+      novaMsg({ plat: 'kick', tipo: 'alerta', alerta: 'gift', user: dados.gifter_username, papel: {}, partes: [],
+        titulo: `${dados.gifter_username} presenteou ${n} sub${n > 1 ? 's' : ''}!` });
+    } else if (/KicksGifted/.test(p.event)) {
+      const quem = dados.sender?.username || dados.username || 'Alguém';
+      const qtd = dados.gift?.amount ?? dados.amount ?? '';
+      novaMsg({ plat: 'kick', tipo: 'alerta', alerta: 'bits', user: quem, papel: {}, valor: qtd,
+        partes: dados.gift?.message || dados.message ? [{ t: 'texto', v: dados.gift?.message || dados.message }] : [],
+        titulo: `${quem} mandou ${qtd} Kicks${dados.gift?.name ? ' (' + dados.gift.name + ')' : ''}!` });
+    } else if (p.event === 'App\\Events\\StreamHostEvent') {
+      novaMsg({ plat: 'kick', tipo: 'alerta', alerta: 'raid', user: dados.host_username, papel: {}, partes: [],
+        titulo: `${dados.host_username} chegou com ${dados.number_viewers} pessoas!` });
+    }
+  };
+  ws.onclose = e => {
+    kick.ws = null;
+    if (e.code === 4001) {   // a Kick trocou a chave do chat de novo: atualizar KICK_PUSHER
+      setStatus('kick', 'a Kick trocou a chave do chat: precisa atualizar o plugin');
+      kick.timer = setTimeout(conectarKick, 10 * 60000); return;
+    }
+    setStatus('kick', 'reconectando');
+    kick.timer = setTimeout(conectarKick, Math.min(30000, 2000 * 2 ** kick.tent++));
+  };
+  ws.onerror = () => {};
+}
+
+// ---------------------------------------------------------------- DOAÇÕES (Streamlabs, StreamElements, LivePix)
+// Daqui vêm SÓ doações/gorjetas; subs, bits, raids e Super Chat já chegam direto das plataformas (sem repetir alerta).
+function dinheiro(v, moeda) {
+  try { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: (moeda || 'BRL').toUpperCase() }).format(Number(v)); }
+  catch { return `${v} ${moeda || ''}`.trim(); }
+}
+function novaDoacao(plat, id, user, valor, texto) {
+  user = (user || 'Anônimo').trim();
+  if (id && msgs.some(m => m.id === id)) return;          // nunca repete a mesma doação
+  novaMsg({ id, plat, tipo: 'alerta', alerta: 'doacao', user, papel: {}, valor,
+    titulo: `${user} doou ${valor}`, partes: texto ? [{ t: 'texto', v: String(texto) }] : [] });
+}
+
+// Streamlabs: Socket API (socket.io v2 falado "na mão" sobre WebSocket)
+const sl = { ws: null, ping: null, timer: null, tent: 0 };
+function conectarStreamlabs() {
+  clearTimeout(sl.timer); clearInterval(sl.ping);
+  if (sl.ws) { sl.ws.onclose = null; try { sl.ws.close(); } catch {} sl.ws = null; }
+  if (!cfg.streamlabsToken) return setStatus('streamlabs', 'desligado');
+  setStatus('streamlabs', 'conectando');
+  const ws = new WebSocket(`wss://sockets.streamlabs.com/socket.io/?token=${encodeURIComponent(cfg.streamlabsToken)}&EIO=3&transport=websocket`);
+  sl.ws = ws;
+  ws.onmessage = ev => {
+    const d = String(ev.data);
+    if (d[0] === '0') { const o = JSON.parse(d.slice(1)); sl.ping = setInterval(() => ws.send('2'), o.pingInterval || 25000); }
+    else if (d === '40') { sl.tent = 0; setStatus('streamlabs', 'conectado'); }
+    else if (d.startsWith('44')) setStatus('streamlabs', 'token recusado: confira o Token de Socket API');
+    else if (d.startsWith('42')) {
+      let ev2; try { ev2 = JSON.parse(d.slice(2)); } catch { return; }
+      const [nome, p] = ev2;
+      if (nome !== 'event' || !p) return;
+      if ((p.type === 'donation' || p.type === 'streamlabscharitydonation') && (!p.for || p.for === 'streamlabs')) {
+        for (const m of [].concat(p.message || [])) {
+          const valor = m.formatted_amount || m.formattedAmount || dinheiro(m.amount, m.currency);
+          novaDoacao('streamlabs', 'sl-' + (m._id || m.id || p.event_id || Date.now()), m.name || m.from, valor, m.message);
+        }
+      }
+    }
+  };
+  ws.onclose = () => {
+    clearInterval(sl.ping); sl.ws = null;
+    if (!status.streamlabs.startsWith('token recusado')) setStatus('streamlabs', 'reconectando');
+    sl.timer = setTimeout(conectarStreamlabs, Math.min(60000, 3000 * 2 ** sl.tent++));
+  };
+  ws.onerror = () => {};
+}
+
+// StreamElements: Astro (WebSocket oficial), tópico channel.tips com o JWT do canal
+const se = { ws: null, timer: null, tent: 0, volta: '' };
+function conectarStreamElements() {
+  clearTimeout(se.timer);
+  if (se.ws) { se.ws.onclose = null; try { se.ws.close(); } catch {} se.ws = null; }
+  if (!cfg.seJwt) return setStatus('streamelements', 'desligado');
+  setStatus('streamelements', 'conectando');
+  const ws = new WebSocket('wss://astro.streamelements.com/' + (se.volta ? '?reconnect_token=' + encodeURIComponent(se.volta) : ''));
+  se.ws = ws; se.volta = '';
+  ws.onmessage = ev => {
+    let p; try { p = JSON.parse(ev.data); } catch { return; }
+    if (p.type === 'welcome') ws.send(JSON.stringify({ type: 'subscribe', nonce: 'gorjetas-' + Date.now(),
+      data: { topic: 'channel.tips', token: cfg.seJwt, token_type: 'jwt' } }));
+    else if (p.type === 'response') {
+      if (p.error) setStatus('streamelements', 'token recusado: confira o JWT (' + (p.data?.message || p.error) + ')');
+      else { se.tent = 0; setStatus('streamelements', 'conectado'); }
+    } else if (p.type === 'reconnect') se.volta = p.data?.reconnect_token || '';
+    else if (p.type === 'message' && p.topic === 'channel.tips') {
+      const d = p.data || {}, don = d.donation || {};
+      if (d.status && d.status !== 'success') return;
+      novaDoacao('streamelements', 'se-' + (d._id || p.id), don.user?.username, dinheiro(don.amount, don.currency), don.message);
+    }
+  };
+  ws.onclose = () => {
+    se.ws = null;
+    if (!status.streamelements.startsWith('token recusado')) setStatus('streamelements', 'reconectando');
+    se.timer = setTimeout(conectarStreamElements, se.volta ? 500 : Math.min(60000, 3000 * 2 ** se.tent++));
+  };
+  ws.onerror = () => {};
+}
+
+// LivePix: não tem tempo real; pergunta as mensagens novas a cada 5 s (API oficial, client credentials)
+const lp = { gen: 0, token: '', expira: 0, vistos: new Set() };
+async function tokenLivePix() {
+  if (lp.token && Date.now() < lp.expira) return lp.token;
+  const r = await fetch('https://oauth.livepix.gg/oauth2/token', { method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: cfg.livepixId, client_secret: cfg.livepixSecret, scope: 'messages:read' }) });
+  if (!r.ok) throw new Error('credenciais recusadas (' + r.status + ')');
+  const j = await r.json();
+  lp.token = j.access_token; lp.expira = Date.now() + ((j.expires_in || 3600) - 60) * 1000;
+  return lp.token;
+}
+async function loopLivePix(gen) {
+  let primeira = true;
+  while (gen === lp.gen) {
+    if (!cfg.livepixId || !cfg.livepixSecret) return setStatus('livepix', 'desligado');
+    try {
+      const t = await tokenLivePix();
+      const r = await fetch('https://api.livepix.gg/v2/messages?limit=20', { headers: { Authorization: 'Bearer ' + t, Accept: 'application/json' } });
+      if (r.status === 401) { lp.token = ''; throw new Error('acesso expirou, renovando'); }
+      if (!r.ok) throw new Error('resposta ' + r.status);
+      const lista = ((await r.json()).data || []).slice().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      for (const m of lista) {
+        if (lp.vistos.has(m.id)) continue;
+        lp.vistos.add(m.id);
+        if (!primeira) novaDoacao('livepix', 'lp-' + m.id, m.username, dinheiro((m.amount || 0) / 100, m.currency || 'BRL'), m.message);
+      }
+      primeira = false;      // na primeira volta só marca o que já existia (não repete doações antigas)
+      setStatus('livepix', 'conectado');
+    } catch (e) { setStatus('livepix', 'erro: ' + e.message); }
+    await dormir(5000);
+  }
+}
+function conectarLivePix() { lp.gen++; lp.token = ''; loopLivePix(lp.gen); }
+
+// ---------------------------------------------------------------- simulação (prévia com exemplos)
+const EXEMPLOS = [
+  ['twitch', 'msg', 'LucasPlays', 'Salve Imp! Bora pegar esse chefe hoje', { membro: true }],
+  ['youtube', 'msg', 'Mariana Costa', 'Primeira vez na live, que overlay bonito 😍', {}],
+  ['kick', 'msg', 'zeca_br', 'KICK NA ÁREA!! tamo junto', {}],
+  ['twitch', 'msg', 'ModDoImp', 'Lembrando: sem spoiler no chat, galera', { mod: true }],
+  ['youtube', 'msg', 'Rafa Gamer', 'Imp, qual a melhor classe pra começar?', { membro: true }],
+  ['kick', 'msg', 'thaisx', 'essa música é muito boa kkkk', {}],
+  ['twitch', 'alerta', 'NightOwl', 'NightOwl se inscreveu por 6 meses!', { membro: true }, 'sub'],
+  ['youtube', 'alerta', 'Pedro Alves', 'Super Chat de Pedro Alves: R$ 20,00', {}, 'superchat', 'Valeu pelas dicas de ontem, Imp!'],
+  ['kick', 'alerta', 'brunin', 'brunin presenteou 5 subs!', {}, 'gift'],
+  ['twitch', 'alerta', 'CanalAmigo', 'CanalAmigo chegou com 87 pessoas!', {}, 'raid'],
+  ['livepix', 'doacao', 'Juliana', 'R$ 15,00', {}, '', 'Pix pro café do Imp ☕'],
+  ['streamlabs', 'doacao', 'GuiFPS', 'R$ 50,00', {}, '', 'Faz a build de novo amanhã!'],
+  ['streamelements', 'doacao', 'darkmage', 'R$ 10,00', {}, '', ''],
+];
+let ex = 0;
+function simular() {
+  const [plat, tipo, user, a, papel, alerta, extra] = EXEMPLOS[ex++ % EXEMPLOS.length];
+  if (tipo === 'doacao') return novaDoacao(plat, '', user, a, extra);
+  if (tipo === 'msg') novaMsg({ plat, tipo, user, papel, partes: [{ t: 'texto', v: a }] });
+  else novaMsg({ plat, tipo, alerta, user, papel, titulo: a, partes: extra ? [{ t: 'texto', v: extra }] : [] });
+}
+
+// ---------------------------------------------------------------- HTTP
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+function corpo(req) {
+  return new Promise(r => { let b = ''; req.on('data', c => b += c); req.on('end', () => { try { r(JSON.parse(b || '{}')); } catch { r({}); } }); });
+}
+const json = (res, o) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  if (p === '/eventos') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    res.write(`data: ${JSON.stringify({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, cfg: cfgPublica() })}\n\n`);
+    clientes.add(res);
+    const ka = setInterval(() => res.write(': ka\n\n'), 15000);
+    req.on('close', () => { clientes.delete(res); clearInterval(ka); });
+    return;
+  }
+  if (req.method === 'POST' && p.startsWith('/api/')) {
+    const b = await corpo(req);
+    const acao = p.slice(5);
+    if (acao === 'fixar') { fixada = msgs.find(m => m.id === b.id) || null; enviar({ tipo: 'fixar', msg: fixada }); }
+    else if (acao === 'desafixar') { fixada = null; enviar({ tipo: 'fixar', msg: null }); }
+    else if (acao === 'esconder') esconder(m => m.id === b.id);
+    else if (acao === 'ler') { const m = msgs.find(x => x.id === b.id); if (m) falar(m); }
+    else if (acao === 'calar') calarVoz();
+    else if (acao === 'simular') simular();
+    else if (acao === 'config') {
+      const antes = { ...cfg };
+      for (const k of Object.keys(PADRAO)) {
+        if (!(k in b) || k === 'porta') continue;
+        if (SEGREDOS.includes(k)) {            // segredo: vazio = mantém o salvo; null = apaga
+          if (b[k] === null) cfg[k] = ''; else if (typeof b[k] === 'string' && b[k].trim()) cfg[k] = b[k].trim();
+        } else cfg[k] = b[k];
+      }
+      salvarCfg();
+      if (antes.twitch !== cfg.twitch) conectarTwitch();
+      if (antes.youtube !== cfg.youtube) conectarYoutube();
+      if (antes.kick !== cfg.kick || antes.kickChatroomId !== cfg.kickChatroomId) conectarKick();
+      if (antes.streamlabsToken !== cfg.streamlabsToken) conectarStreamlabs();
+      if (antes.seJwt !== cfg.seJwt) conectarStreamElements();
+      if (antes.livepixId !== cfg.livepixId || antes.livepixSecret !== cfg.livepixSecret) conectarLivePix();
+      enviar({ tipo: 'config', cfg: cfgPublica() });
+    } else { res.writeHead(404); return res.end(); }
+    return json(res, { ok: true });
+  }
+  const rotas = { '/': '/doca.html', '/doca': '/doca.html', '/overlay': '/overlay.html' };
+  const arq = path.join(DIR, 'public', path.normalize(rotas[p] || p).replace(/^([\\/]\.\.)+/, ''));
+  if (!arq.startsWith(path.join(DIR, 'public'))) { res.writeHead(403); return res.end(); }
+  fs.readFile(arq, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('não encontrado'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(arq)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+});
+
+server.on('error', e => {
+  // porta ocupada = outro multichat já está rodando (ex.: o .bat aberto); este sai quieto e a doca usa o que já existe
+  log(e.code === 'EADDRINUSE' ? `porta ${cfg.porta} já em uso: outro Multichat já está rodando` : 'erro: ' + e.message);
+  process.exit(0);
+});
+server.listen(cfg.porta, '127.0.0.1', () => {
+  log(`Mano Imp Multichat rodando`);
+  log(`  Doca (controle):  http://127.0.0.1:${cfg.porta}/doca`);
+  log(`  Overlay (live):   http://127.0.0.1:${cfg.porta}/overlay`);
+  conectarTwitch(); conectarYoutube(); conectarKick();
+  conectarStreamlabs(); conectarStreamElements(); conectarLivePix();
+});
