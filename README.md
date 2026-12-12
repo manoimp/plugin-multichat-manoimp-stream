@@ -4,25 +4,62 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 
 > _Desenvolvido pelo Impstudio através de codificação de IA._
 
+![Overlay na live: chat com alertas e doações à direita, mensagem fixada à esquerda](docs/prints/overlay.png)
+<sub>Overlay na live (fundo escuro só para o print: no OBS ele é transparente). Todas as mensagens são de exemplo.</sub>
+
+## O que ele faz
+
+- **Um chat só** para Twitch, YouTube e Kick, com o ícone da plataforma, as etiquetas MEMBRO, MOD e DONO, e os emotes de cada site.
+- **Alertas no meio do chat**: novo membro, sub presenteado, raid, bits, Super Chat, Kicks e doações, cada um com o valor e a mensagem.
+- **Fixar mensagem**: um clique na doca e ela aparece grande na live, com animação. **TIRAR** remove.
+- **Ler em voz alta**: lê uma mensagem com um clique, ou tudo sozinho, com as vozes do Windows em PT-BR.
+- **Esconder**: tira uma mensagem da live na hora. Mensagens apagadas pelos moderadores também somem.
+- **Doações** do Streamlabs, do StreamElements e do LivePix, sem alerta repetido: subs e bits vêm só das plataformas.
+
+## Telas
+
+| Doca de controle | Ações em cada mensagem | Configuração |
+|---|---|---|
+| ![Doca](docs/prints/doca.png) | ![Botões fixar, ler e esconder](docs/prints/doca-acoes.png) | ![Canais e tokens](docs/prints/doca-config.png) |
+| Status das 6 conexões, mensagem fixada no topo e o chat junto | Passe o mouse: **fixar**, **ler** em voz alta, **esconder** | Canais e tokens, com o caminho de onde pegar cada um |
+
+## Como funciona
+
+```mermaid
+flowchart LR
+  subgraph Plataformas
+    TW[Twitch<br/>chat IRC]
+    YT[YouTube<br/>chat da live]
+    KK[Kick<br/>chat do site]
+  end
+  subgraph Doações
+    SL[Streamlabs<br/>Socket API]
+    SE[StreamElements<br/>Astro]
+    LP[LivePix<br/>API v2]
+  end
+  TW & YT & KK & SL & SE & LP --> S[Servidor do Multichat<br/>no seu PC · porta 8815]
+  S -- tempo real --> D[Doca<br/>Mano Imp Chat]
+  S -- tempo real --> O[Fonte<br/>Mano Imp Chat overlay]
+  D -- fixar · ler · esconder --> S
+  S -- voz --> V[Áudio do PC<br/>vozes do Windows]
+```
+
+1. O plugin liga o **servidor do multichat** junto com o OBS. O servidor fica só no seu PC e desliga quando o OBS fecha, mesmo se o OBS travar.
+2. O servidor conecta **direto** em cada plataforma e site de doação, sem nenhum servidor de terceiros no meio. Tudo vira um formato só.
+3. A **doca** e a **fonte de overlay** recebem as mensagens em tempo real. O que você clica na doca aparece na live na hora.
+4. Os tokens das doações ficam só no seu PC e nunca vão para o overlay.
+
 ## Instalar
 
 1. Baixe o `Mano-Imp-Multichat-<versão>-Instalador.exe` em [Releases](https://github.com/manoimp/plugin-multichat-manoimp-stream/releases).
-2. Feche o OBS e rode o instalador.
+2. Feche o OBS e rode o instalador. O Windows pede permissão de administrador, porque o plugin vai para `C:\ProgramData\obs-studio\plugins`.
 3. Abra o OBS:
    - **Docas → Mano Imp Chat**: o painel de controle.
-   - **Fontes → + → Mano Imp Chat (overlay)**: o que aparece na live. Nas propriedades você escolhe entre completo, só o chat ou só a mensagem fixada.
+   - **Fontes → + → Mano Imp Chat (overlay)**: o que aparece na live. Nas propriedades você escolhe entre completo, só o chat ou só a mensagem fixada, e quanto tempo a mensagem leva para sumir.
    - **Ferramentas → Mano Imp Multichat**: recarregar, abrir no navegador, pasta de configuração e sobre.
+4. Na engrenagem da doca, coloque os seus canais e, se quiser, os tokens das doações.
 
-O servidor do multichat liga sozinho com o OBS e desliga quando o OBS fecha.
-
-Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (testado no 33).
-
-## Na doca
-
-- Passe o mouse numa mensagem para ver os botões **fixar** na live, **ler** em voz alta e **esconder** da live.
-- **TIRAR** remove a mensagem fixada.
-- **Ler todas** e **Ler alertas** ligam a voz automática, com as vozes do Windows em PT-BR.
-- A engrenagem guarda os canais e os tokens das doações.
+Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (feito para o 33).
 
 ## Plataformas
 
@@ -35,18 +72,33 @@ Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (testado no 33).
 | StreamElements | Astro (Token JWT) | gorjetas |
 | LivePix | API v2 (Client ID e Client Secret), consulta a cada 5 s | doações |
 
-Os tokens ficam só no seu PC, em `%APPDATA%\obs-studio\plugin_config\plugin-multichat-manoimp\config.json`. Eles nunca vão para o overlay.
+**Onde pegar os tokens:**
+- **Streamlabs**: Configurações → Configurações da API → Tokens de API → Token de Socket API.
+- **StreamElements**: Minha conta → Canais → Mostrar segredos → Token JWT.
+- **LivePix**: dashboard → Configurações → API → Nova Aplicação, com a permissão de ler mensagens.
+
+Os tokens ficam em `%APPDATA%\obs-studio\plugin_config\plugin-multichat-manoimp\config.json`.
+
+> A leitura da Kick usa a conexão que o próprio site da Kick usa. Se a Kick mudar isso, a bolinha dela na doca avisa, e basta uma atualização do plugin.
 
 ## Desenvolvimento
 
-- `servidor/`: o servidor (Node, sem dependências) com a doca e o overlay em HTML. Para testar sem o OBS, rode `servidor/Iniciar Multichat.bat` e abra `http://127.0.0.1:8815/doca`.
-- `src/plugin-main.cpp`: o plugin em C++. Ele liga o servidor, cria a doca, registra a fonte e o menu.
-- `instalador/instalador.iss`: o instalador (Inno Setup).
-- A compilação roda no GitHub Actions (`.github/workflows/build.yml`), com base no [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate). Um push na `main` gera o instalador como artefato. Uma tag `v1.2.3` gera a Release.
+```
+servidor/          servidor (Node, sem dependências) + doca e overlay em HTML
+  server.js        conectores, voz e API local
+  public/          doca.html, overlay.html, comum.js e fontes embutidas
+src/               plugin em C++ (liga o servidor, cria a doca, registra a fonte e o menu)
+instalador/        instalador (Inno Setup)
+.github/workflows  compilação no GitHub Actions
+```
+
+- **Testar sem o OBS:** rode `servidor/Iniciar Multichat.bat` e abra `http://127.0.0.1:8815/doca`.
+- **Só mensagens de exemplo**, para testar o visual sem conectar em nada: `node servidor/server.js --demo`.
+- **Compilação:** roda no GitHub Actions, com base no [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate). Um push na `main` gera o instalador como artefato. Uma tag `v1.2.3` gera a Release.
 
 ## Licença
 
-GPL-2.0 (exigência dos plugins do OBS). O instalador inclui o Node.js, que tem a licença MIT dele (`NODE-LICENSE.txt`).
+GPL-2.0 (exigência dos plugins do OBS). O instalador inclui o Node.js (licença MIT, `NODE-LICENSE.txt`) e as fontes League Gothic e Poppins (SIL Open Font License).
 
 ---
 

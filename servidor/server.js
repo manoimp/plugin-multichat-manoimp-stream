@@ -547,6 +547,15 @@ server.listen(cfg.porta, '127.0.0.1', () => {
   log(`Mano Imp Multichat rodando`);
   log(`  Doca (controle):  http://127.0.0.1:${cfg.porta}/doca`);
   log(`  Overlay (live):   http://127.0.0.1:${cfg.porta}/overlay`);
+  if (process.argv.includes('--demo')) {
+    // modo demonstração (prints e testes do visual): não conecta em nada, só mensagens de exemplo
+    Object.assign(status, { twitch: 'conectado: #manoimp', youtube: 'conectado: live', kick: 'conectado: mano_imp',
+      streamlabs: 'conectado', streamelements: 'conectado', livepix: 'conectado' });
+    for (let i = 0; i < EXEMPLOS.length; i++) simular();
+    fixada = msgs.find(m => m.user === 'Rafa Gamer') || null;
+    log('modo demonstração: só mensagens de exemplo');
+    return;
+  }
   conectarTwitch(); conectarYoutube(); conectarKick();
   conectarStreamlabs(); conectarStreamElements(); conectarLivePix();
 });

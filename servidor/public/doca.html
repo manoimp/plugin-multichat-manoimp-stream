@@ -50,12 +50,13 @@
   .m .tag { display: inline-block; font: 800 9px/1 Poppins; letter-spacing: .08em; padding: 3px 4px 2px; margin-right: 4px; vertical-align: 1px; background: var(--gelo); color: var(--preto); }
   .m .tag.membro { background: var(--verm); } .m .tag.mod { background: #2fb36d; }
   .m .emote { height: 22px; vertical-align: middle; }
-  .m .acoes { position: absolute; right: 8px; top: 4px; display: flex; gap: 4px; opacity: 0; transform: translateX(6px); transition: .18s var(--ease); }
+  .m .acoes { position: absolute; right: 0; top: 0; bottom: 0; align-items: center; padding: 0 8px 0 28px; background: linear-gradient(90deg, transparent, #1b191b 24px); display: flex; gap: 4px; opacity: 0; transform: translateX(6px); transition: .18s var(--ease); }
   .m:hover .acoes { opacity: 1; transform: none; }
   .acoes button { width: 26px; height: 26px; display: grid; place-items: center; background: var(--gelo); color: var(--preto); }
   .acoes button:hover { background: var(--verm); } .acoes svg { width: 14px; height: 14px; }
   .m.alerta { background: var(--gelo); color: var(--preto); margin: 4px 10px; padding: 7px 10px; border-left: 4px solid var(--verm); }
   .m.alerta.kick { border-left-color: var(--kick); }
+  .m.alerta .acoes { background: linear-gradient(90deg, transparent, var(--gelo) 24px); }
   .m.alerta .rot { font: 800 10px/1 Poppins; letter-spacing: .12em; color: var(--verm); display: block; margin-bottom: 2px; }
   .m.alerta.kick .rot { color: #1f8f00; }
   .m.alerta .tit { font-weight: 700; }
