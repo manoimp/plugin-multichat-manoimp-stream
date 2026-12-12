@@ -41,17 +41,20 @@ Na engrenagem da doca, a aba **Aparência** muda o visual da live na hora, com u
 
 ## Contador de audiência na tela
 
-Na doca, o botão de **copiar** ao lado de **AO VIVO AGORA** (ou a lista **Links para o OBS**, na aba Conexões) copia o link do contador. No OBS: **Fontes → + → Fonte de Navegador**, cole o link, coloque o tamanho e posicione onde quiser. As cores seguem a aba Aparência, e o número anima quando muda.
+Na doca, aba **Conexões → Links para o OBS**, escolha o formato (**Completo, Só o total, Vertical ou Linha**), veja a prévia ao vivo e clique em **Copiar link do contador**. O botão de copiar ao lado de **AO VIVO AGORA** copia o formato escolhido. No OBS: **Fontes → + → Fonte de Navegador**, cole o link, coloque o tamanho e posicione onde quiser. As cores seguem a aba Aparência, e o número anima quando muda.
 
 | Formato | Link | Tamanho |
 |---|---|---|
 | Completo: total + cada plataforma | `http://127.0.0.1:8815/contador` | 620×120 |
 | Só o total | `http://127.0.0.1:8815/contador?modo=total` | 300×120 |
 | Vertical | `http://127.0.0.1:8815/contador?modo=vertical` | 200×300 |
+| Linha: faixa fina, tudo lado a lado | `http://127.0.0.1:8815/contador?modo=linha` | 560×56 |
 
 `&rotulo=TEXTO` troca o "AO VIVO" (ex.: `&rotulo=ASSISTINDO AGORA`).
 
 ![Contador completo](docs/prints/contador.png) ![Contador vertical](docs/prints/contador-vertical.png)
+
+![Contador em linha](docs/prints/contador-linha.png)
 
 ## Estilos para telas prontas
 

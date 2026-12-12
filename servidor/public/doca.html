@@ -128,6 +128,17 @@
   @keyframes pulso-aud { 30% { color: var(--verm); transform: translateY(-2px); } }
 
 
+
+  /* escolha do formato do contador */
+  .ce { background: #1c1a1c; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+  .ce-cab { display: flex; align-items: baseline; justify-content: space-between; }
+  .ce-cab b { font: 600 12px/1.2 Poppins; color: var(--gelo); } .ce-cab i { font: 600 10px/1 Poppins; color: var(--cinza); font-style: normal; }
+  .ce-modos { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .ce-modos button { padding: 7px 4px; font-size: 10.5px; }
+  .ce-previa { position: relative; width: 100%; overflow: hidden; background: #0d0b0c; transition: height .3s var(--ease); }
+  .ce-previa iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+  .ce-copiar { width: 100%; padding: 8px; }
+  .ce-copiar.ok { background: #2fb36d; color: #050403; }
   /* copiar links */
   .copiar-mini { width: 30px; height: 30px; display: grid; place-items: center; background: #262426; color: var(--gelo); flex: none; }
   .copiar-mini:hover { background: var(--verm); color: var(--tp); } .copiar-mini svg { width: 15px; height: 15px; }
@@ -178,9 +189,14 @@
   <button class="btn verm" id="bSalvar">Salvar e reconectar</button>
   <div class="secao">LINKS PARA O OBS · Fonte de Navegador (clique em copiar e cole no OBS)</div>
   <div class="links-lista">
-    <div class="lk"><span><b>Contador de audiência</b><i>620×120 · total + cada plataforma</i></span><button data-link="/contador">Copiar</button></div>
-    <div class="lk"><span><b>Contador só o total</b><i>300×120</i></span><button data-link="/contador?modo=total">Copiar</button></div>
-    <div class="lk"><span><b>Contador vertical</b><i>200×300</i></span><button data-link="/contador?modo=vertical">Copiar</button></div>
+    <div class="ce">
+      <div class="ce-cab"><b>Contador de audiência</b><i id="ceTam">620×120</i></div>
+      <div class="segmento ce-modos" id="ceModos">
+        <button data-modo="" class="on">Completo</button><button data-modo="total">Só o total</button><button data-modo="vertical">Vertical</button><button data-modo="linha">Linha</button>
+      </div>
+      <div class="ce-previa" id="cePreviaCx"><iframe id="cePrevia" title="Prévia do contador" scrolling="no"></iframe></div>
+      <button class="btn verm ce-copiar" id="ceCopiar" data-link="/contador">Copiar link do contador</button>
+    </div>
     <div class="lk"><span><b>Chat + mensagem fixada</b><i>1920×1080</i></span><button data-link="/overlay">Copiar</button></div>
     <div class="lk"><span><b>Só o chat (balões)</b><i>520×900</i></span><button data-link="/overlay?so=chat">Copiar</button></div>
     <div class="lk"><span><b>Só o chat (compacto)</b><i>940×170</i></span><button data-link="/overlay?so=chat&estilo=compacto&letra=16">Copiar</button></div>
@@ -442,6 +458,31 @@ document.addEventListener('click', async e => {
   avisar(ok ? 'Link copiado! No OBS: Fonte de Navegador → cole o link' : 'Não consegui copiar: ' + link);
   if (ok) { b.classList.add('ok'); const txt = b.textContent; if (txt) b.textContent = 'Copiado!'; setTimeout(() => { b.classList.remove('ok'); if (txt) b.textContent = txt; }, 1800); }
 });
+
+// ---------------------------------------------------------------- formato do contador (Completo, Só o total, Vertical, Linha)
+const CE_TAM = { '': [620, 120], total: [300, 120], vertical: [200, 300], linha: [560, 56] };
+let ceModo = localStorage.getItem('mc-contador-modo') || '';
+if (!(ceModo in CE_TAM)) ceModo = '';
+function ceLink() { return '/contador' + (ceModo ? '?modo=' + ceModo : ''); }
+function ceAtualizar(carregar) {
+  const [w, h] = CE_TAM[ceModo];
+  $('ceTam').textContent = w + '×' + h;
+  document.querySelectorAll('#ceModos button').forEach(b => b.classList.toggle('on', b.dataset.modo === ceModo));
+  $('ceCopiar').dataset.link = ceLink();
+  document.querySelector('.copiar-mini').dataset.link = ceLink();
+  const cx = $('cePreviaCx'), f = $('cePrevia');
+  const esc = Math.min(1, (cx.clientWidth || 360) / w, 150 / h);
+  f.style.width = w + 'px'; f.style.height = h + 'px'; f.style.transform = `scale(${esc})`;
+  cx.style.height = Math.round(h * esc) + 'px';
+  if (carregar) f.src = ceLink() + (ceModo ? '&' : '?') + 'fundo=1';
+}
+$('ceModos').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ceModo = b.dataset.modo; localStorage.setItem('mc-contador-modo', ceModo); ceAtualizar(true);
+};
+// a prévia só carrega quando a engrenagem abre (nada fica rodando à toa)
+$('bConfig').addEventListener('click', () => setTimeout(() => { if ($('painel').classList.contains('ativo')) ceAtualizar(!$('cePrevia').src); }, 50));
+ceAtualizar(false);
 </script>
 </body>
 </html>

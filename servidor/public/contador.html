@@ -6,8 +6,9 @@
 <link href="/fontes/fontes.css" rel="stylesheet">
 <style>
   /* Contador de audiência para a live (Fonte de Navegador, fundo transparente).
-     Tamanho sugerido: 620x120 (completo) · 300x120 (?modo=total) · 200x300 (?modo=vertical)
+     Tamanho sugerido: 620x120 (completo) · 300x120 (?modo=total) · 200x300 (?modo=vertical) · 560x56 (?modo=linha)
      ?modo=total   → só o total          ?modo=vertical → total em cima e as plataformas embaixo
+     ?modo=linha   → tudo numa faixa fina, lado a lado
      ?rotulo=TEXTO → troca "AO VIVO"     ?fundo=1       → fundo escuro só para conferir fora do OBS
      Cores, fontes e cantos seguem a aba Aparência da doca. */
   :root { --principal: #FF0037; --texto-principal: #050403; --balao: #F2F2F2; --texto-balao: #050403;
@@ -44,6 +45,20 @@
   body.modo-vertical .vivo { padding: 12px 16px; border-radius: var(--raio) var(--raio) 0 0; }
   body.modo-vertical .total { padding: 14px 16px; }
   body.modo-vertical .plats { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 0 0 var(--raio) var(--raio); }
+
+  /* linha: faixa fina com tudo lado a lado */
+  body.modo-linha .cont { height: 44px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
+  body.modo-linha .vivo { gap: 8px; padding: 0 12px; }
+  body.modo-linha .vivo .ponto { width: 9px; height: 9px; }
+  body.modo-linha .vivo .ponto::after { inset: -4px; }
+  body.modo-linha .vivo span { font-size: 12px; letter-spacing: .16em; max-width: none; white-space: nowrap; }
+  body.modo-linha .total { flex-direction: row; align-items: baseline; gap: 7px; padding: 0 14px; min-width: 0; align-self: stretch; align-items: center; }
+  body.modo-linha .total b { font-size: 30px; line-height: 1; }
+  body.modo-linha .total small { margin: 0; font-size: 10px; letter-spacing: .16em; }
+  body.modo-linha .plats { gap: 14px; padding: 0 14px; }
+  body.modo-linha .plat { font-size: 17px; gap: 6px; }
+  body.modo-linha .plat svg { width: 20px; height: 20px; padding: 1px; border-radius: 4px; }
+  body.modo-linha .vazio { font-size: 11px; }
 
   @keyframes entra { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
   @keyframes entra-p { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
