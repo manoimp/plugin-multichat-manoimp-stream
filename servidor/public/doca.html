@@ -113,6 +113,20 @@
   .segmento button { background: #1c1a1c; color: var(--cinza); font: 600 11px/1 Poppins; padding: 7px 10px; }
   .segmento button.on { background: var(--verm); color: var(--tp); }
 
+
+  /* audiência: total das plataformas + cada uma */
+  .audiencia { display: flex; align-items: center; gap: 10px; margin: 8px 10px 0; padding: 8px 10px; background: #1c1a1c; border-left: 3px solid var(--verm); }
+  .aud-total { display: flex; align-items: center; gap: 8px; }
+  .aud-total svg { width: 22px; height: 22px; color: var(--verm); flex: none; }
+  .aud-rot { display: block; font: 800 9px/1 Poppins; letter-spacing: .14em; color: var(--cinza); }
+  .aud-total b { display: block; font: 400 30px/1 "League Gothic", sans-serif; letter-spacing: .02em; color: var(--gelo); margin-top: 2px; }
+  .aud-plats { flex: 1; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .aud-p { display: flex; align-items: center; gap: 5px; font: 700 13px/1 Poppins; color: var(--gelo); }
+  .aud-p svg { width: 16px; height: 16px; }
+  .aud-p.off { color: var(--cinza); font-weight: 600; font-size: 11px; }
+  .aud-total b.mudou { animation: pulso-aud .6s var(--ease); }
+  @keyframes pulso-aud { 30% { color: var(--verm); transform: translateY(-2px); } }
+
   @keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes sai { to { opacity: 0; transform: translateX(-12px); } }
 </style>
@@ -140,6 +154,13 @@
   <label><span id="iLp"></span><input id="cLpId" type="password" autocomplete="off" placeholder="Client ID"><button class="apagar" data-k="livepix" title="Desligar">×</button></label>
   <label><span style="width:16px"></span><input id="cLpSec" type="password" autocomplete="off" placeholder="Client Secret"></label>
   <div class="dica">LivePix → dashboard → Configurações → API → <b>Nova Aplicação</b> (marque a permissão de ler mensagens)</div>
+  <div class="secao">AUDIÊNCIA · pessoas assistindo agora (o YouTube já vem sozinho)</div>
+  <label><span id="iTw2"></span><input id="cTwId" type="password" autocomplete="off" placeholder="Client ID da Twitch"><button class="apagar" data-k="twitchApp" title="Desligar">×</button></label>
+  <label><span style="width:16px"></span><input id="cTwSec" type="password" autocomplete="off" placeholder="Client Secret da Twitch"></label>
+  <div class="dica">dev.twitch.tv/console → <b>Register Your Application</b> (OAuth Redirect: http://localhost, categoria: Broadcaster Suite) → copie o Client ID e gere um <b>New Secret</b></div>
+  <label><span id="iKk2"></span><input id="cKkAppId" type="password" autocomplete="off" placeholder="Client ID da Kick"><button class="apagar" data-k="kickApp" title="Desligar">×</button></label>
+  <label><span style="width:16px"></span><input id="cKkAppSec" type="password" autocomplete="off" placeholder="Client Secret da Kick"></label>
+  <div class="dica">kick.com → Configurações → <b>Developer</b> → Create App (Redirect: http://localhost) → copie o Client ID e o Client Secret</div>
   <button class="btn verm" id="bSalvar">Salvar e reconectar</button>
   <div class="links">Overlay no OBS (Fonte de Navegador 1920×1080): <code id="lOverlay"></code><br>Só o chat: <code id="lChat"></code><br>Só a fixada: <code id="lFix"></code></div>
   </div>
@@ -176,6 +197,12 @@
   <div class="pilula" id="sStreamlabs"><i class="ponto"></i><span></span></div>
   <div class="pilula" id="sStreamelements"><i class="ponto"></i><span></span></div>
   <div class="pilula" id="sLivepix"><i class="ponto"></i><span></span></div>
+</div>
+
+<div class="audiencia" id="audiencia" title="Pessoas assistindo agora (atualiza a cada 30 s)">
+  <div class="aud-total"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5Zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+    <div><span class="aud-rot">AO VIVO AGORA</span><b id="audTotal">—</b></div></div>
+  <div class="aud-plats" id="audPlats"></div>
 </div>
 
 <div class="fixada" id="fixada">
@@ -255,7 +282,9 @@ const SALVO = '•••••• salvo (deixe vazio para manter)';
 function preencher(c) {
   $('cTw').value = c.twitch || ''; $('cYt').value = c.youtube || ''; $('cKk').value = c.kick || ''; $('cKkId').value = c.kickChatroomId || '';
   for (const [id, k, vazio] of [['cSl', 'streamlabsToken', 'Token de Socket API do Streamlabs'], ['cSe', 'seJwt', 'Token JWT do StreamElements'],
-    ['cLpId', 'livepixId', 'Client ID do LivePix'], ['cLpSec', 'livepixSecret', 'Client Secret do LivePix']]) {
+    ['cLpId', 'livepixId', 'Client ID do LivePix'], ['cLpSec', 'livepixSecret', 'Client Secret do LivePix'],
+    ['cTwId', 'twitchClientId', 'Client ID da Twitch'], ['cTwSec', 'twitchClientSecret', 'Client Secret da Twitch'],
+    ['cKkAppId', 'kickClientId', 'Client ID da Kick'], ['cKkAppSec', 'kickClientSecret', 'Client Secret da Kick']]) {
     $(id).value = ''; $(id).placeholder = c[k] ? SALVO : vazio;
   }
 }
@@ -264,19 +293,23 @@ function mostrarCfg(c) {
   if (!$('painel').classList.contains('ativo')) preencher(c);
   if (c.visual) { aplicarVisual({ ...c.visual, ...pendente }); preencherVisual(c.visual); aplicarCampos({ ...c.visual, ...pendente }); }
 }
+$('iTw2').innerHTML = ICONE.twitch; $('iKk2').innerHTML = ICONE.kick;
 $('iSl').innerHTML = ICONE.streamlabs; $('iSe').innerHTML = ICONE.streamelements; $('iLp').innerHTML = ICONE.livepix;
 document.querySelectorAll('.apagar').forEach(b => b.onclick = () => {
   const k = b.dataset.k;
-  api('config', k === 'livepix' ? { livepixId: null, livepixSecret: null } : { [k]: null }).then(() => setTimeout(() => preencher(cfg), 150));
+  const pares = { livepix: { livepixId: null, livepixSecret: null }, twitchApp: { twitchClientId: null, twitchClientSecret: null },
+    kickApp: { kickClientId: null, kickClientSecret: null } };
+  api('config', pares[k] || { [k]: null }).then(() => setTimeout(() => preencher(cfg), 150));
 });
 conectar(ev => {
   if (ev.tipo === 'estado') {
     lista.querySelectorAll('.m').forEach(x => x.remove());
     fixadaId = ev.fixada?.id || null;
-    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); rolar(true);
+    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); rolar(true);
   } else if (ev.tipo === 'msg') adicionar(ev.msg);
   else if (ev.tipo === 'fixar') mostrarFixada(ev.msg);
   else if (ev.tipo === 'status') mostrarStatus(ev.status);
+  else if (ev.tipo === 'audiencia') mostrarAudiencia(ev.audiencia);
   else if (ev.tipo === 'config') mostrarCfg(ev.cfg);
   else if (ev.tipo === 'esconder') { const el = document.querySelector(`.m[data-id="${CSS.escape(ev.id)}"]`); if (el) { el.classList.add('saindo'); setTimeout(() => el.remove(), 260); } }
 });
@@ -285,7 +318,8 @@ $('bSimular').onclick = () => api('simular');
 $('bConfig').onclick = () => { const p = $('painel'); if (!p.classList.contains('ativo')) preencher(cfg); p.classList.toggle('ativo'); };
 $('bSalvar').onclick = () => {
   api('config', { twitch: $('cTw').value.trim(), youtube: $('cYt').value.trim(), kick: $('cKk').value.trim(), kickChatroomId: $('cKkId').value.trim(),
-    streamlabsToken: $('cSl').value, seJwt: $('cSe').value, livepixId: $('cLpId').value, livepixSecret: $('cLpSec').value });
+    streamlabsToken: $('cSl').value, seJwt: $('cSe').value, livepixId: $('cLpId').value, livepixSecret: $('cLpSec').value,
+    twitchClientId: $('cTwId').value, twitchClientSecret: $('cTwSec').value, kickClientId: $('cKkAppId').value, kickClientSecret: $('cKkAppSec').value });
   $('painel').classList.remove('ativo');
 };
 
@@ -348,6 +382,24 @@ document.querySelectorAll('.segmento').forEach(sg => sg.onclick = e => {
 $('vNome').oninput = e => mudarVisual({ nome: e.target.value });
 $('vTextoMencao').oninput = e => { if (e.target.value.trim()) mudarVisual({ textoMencao: e.target.value }); };
 $('bPadrao').onclick = () => { clearTimeout(envioVisual); pendente = {}; api('config', { visual: null }); };
+
+// ---------------------------------------------------------------- audiência
+const num = n => new Intl.NumberFormat('pt-BR').format(n);
+let totalAntes = null;
+function mostrarAudiencia(a) {
+  if (!a) return;
+  const plats = ['twitch', 'youtube', 'kick'].filter(p => a[p] !== null && a[p] !== undefined);
+  $('audPlats').innerHTML = plats.map(p => typeof a[p] === 'number'
+    ? `<span class="aud-p" title="${NOME_PLAT[p]}">${ICONE[p]}${num(a[p])}</span>`
+    : `<span class="aud-p off" title="${NOME_PLAT[p]}: fora do ar">${ICONE[p]}off</span>`).join('')
+    || '<span class="aud-p off">configure em Conexões</span>';
+  const nums = plats.map(p => a[p]).filter(v => typeof v === 'number');
+  const total = nums.length ? nums.reduce((x, y) => x + y, 0) : null;
+  const b = $('audTotal');
+  b.textContent = total === null ? '—' : num(total);
+  if (total !== null && totalAntes !== null && total !== totalAntes) { b.classList.remove('mudou'); void b.offsetWidth; b.classList.add('mudou'); }
+  totalAntes = total;
+}
 </script>
 </body>
 </html>

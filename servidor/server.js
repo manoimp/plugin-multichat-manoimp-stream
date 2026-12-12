@@ -17,8 +17,10 @@ const CFG_FILE = path.join(DADOS, 'config.json');
 const PADRAO = { porta: 8815, twitch: '', youtube: '', kick: '', kickChatroomId: '',
   maxChat: 12,
   // doações (segredos: ficam só neste PC, nunca vão para a doca nem para o overlay)
-  streamlabsToken: '', seJwt: '', livepixId: '', livepixSecret: '' };
-const SEGREDOS = ['streamlabsToken', 'seJwt', 'livepixId', 'livepixSecret'];
+  streamlabsToken: '', seJwt: '', livepixId: '', livepixSecret: '',
+  // audiência (apps oficiais grátis): Twitch Dev e Kick Developer
+  twitchClientId: '', twitchClientSecret: '', kickClientId: '', kickClientSecret: '' };
+const SEGREDOS = ['streamlabsToken', 'seJwt', 'livepixId', 'livepixSecret', 'twitchClientId', 'twitchClientSecret', 'kickClientId', 'kickClientSecret'];
 
 // aparência (aba Aparência da doca): o padrão é o visual do Mano Imp; cada pessoa muda como quiser
 const VISUAL_PADRAO = {
@@ -66,6 +68,7 @@ const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
 // ---------------------------------------------------------------- estado + eventos (SSE)
 const msgs = [];            // últimas mensagens (todas as plataformas)
 let fixada = null;          // mensagem fixada no overlay
+const audiencia = { twitch: null, youtube: null, kick: null };   // pessoas assistindo agora (null = sem dado / fora do ar)
 const status = { twitch: 'desligado', youtube: 'desligado', kick: 'desligado', streamlabs: 'desligado', streamelements: 'desligado', livepix: 'desligado' };
 const clientes = new Set();
 
@@ -249,6 +252,8 @@ async function loopYoutube(gen) {
       let cont = page.match(/"continuation":"([^"]+)"/)?.[1];
       if (!chave || !cont) { setStatus('youtube', 'chat da live indisponível'); await dormir(60000); continue; }
       setStatus('youtube', 'conectado: live ' + vid);
+      Object.assign(yt, { vid, chave, versao });           // usado para ler a audiência da live
+      setTimeout(atualizarAudiencia, 1500);
       let falhas = 0;
       while (gen === yt.gen && cont) {
         const res = await fetch(`https://www.youtube.com/youtubei/v1/live_chat/get_live_chat?key=${chave}&prettyPrint=false`, {
@@ -268,6 +273,7 @@ async function loopYoutube(gen) {
         cont = d?.continuation;
         await dormir(Math.max(1500, Math.min(6000, d?.timeoutMs || 3000)));
       }
+      yt.vid = null;
       setStatus('youtube', 'live terminou ou caiu, procurando de novo');
       await dormir(10000);
     } catch (e) {
@@ -275,7 +281,7 @@ async function loopYoutube(gen) {
     }
   }
 }
-function conectarYoutube() { yt.gen++; loopYoutube(yt.gen); }
+function conectarYoutube() { yt.gen++; yt.vid = null; loopYoutube(yt.gen); }
 
 // ---------------------------------------------------------------- KICK (WebSocket do chat, leitura sem login)
 const kick = { ws: null, tent: 0, timer: null };
@@ -481,6 +487,75 @@ async function loopLivePix(gen) {
 }
 function conectarLivePix() { lp.gen++; lp.token = ''; loopLivePix(lp.gen); }
 
+
+// ---------------------------------------------------------------- AUDIÊNCIA (pessoas assistindo agora), a cada 30 s
+// Twitch e Kick: APIs oficiais com app grátis (client credentials). YouTube: a mesma página da live que o chat já lê.
+const tokensApp = { twitch: null, kick: null };
+async function tokenApp(qual) {
+  const t = tokensApp[qual];
+  if (t && Date.now() < t.expira) return t.token;
+  const [url, id, segredo] = qual === 'twitch'
+    ? ['https://id.twitch.tv/oauth2/token', cfg.twitchClientId, cfg.twitchClientSecret]
+    : ['https://id.kick.com/oauth/token', cfg.kickClientId, cfg.kickClientSecret];
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: id, client_secret: segredo }) });
+  if (!r.ok) throw new Error('app recusado (' + r.status + ')');
+  const j = await r.json();
+  tokensApp[qual] = { token: j.access_token, expira: Date.now() + ((j.expires_in || 3600) - 120) * 1000 };
+  return j.access_token;
+}
+const canalTwitch = () => (cfg.twitch || '').trim().toLowerCase().replace(/^.*twitch\.tv\//, '').replace(/[^a-z0-9_]/g, '');
+const canalKick = () => (cfg.kick || '').trim().toLowerCase().replace(/^.*kick\.com\//, '').replace(/[^a-z0-9_-]/g, '');
+async function audienciaTwitch() {
+  if (!cfg.twitchClientId || !cfg.twitchClientSecret || !canalTwitch()) return null;
+  const tk = await tokenApp('twitch');
+  const r = await fetch('https://api.twitch.tv/helix/streams?user_login=' + encodeURIComponent(canalTwitch()),
+    { headers: { 'Client-Id': cfg.twitchClientId, Authorization: 'Bearer ' + tk } });
+  if (r.status === 401) { tokensApp.twitch = null; throw new Error('acesso expirou'); }
+  if (!r.ok) throw new Error('resposta ' + r.status);
+  const d = (await r.json()).data?.[0];
+  return d ? d.viewer_count : 'off';
+}
+async function audienciaKick() {
+  if (!cfg.kickClientId || !cfg.kickClientSecret || !canalKick()) return null;
+  const tk = await tokenApp('kick');
+  const r = await fetch('https://api.kick.com/public/v1/channels?slug=' + encodeURIComponent(canalKick()),
+    { headers: { Authorization: 'Bearer ' + tk, Accept: 'application/json' } });
+  if (r.status === 401) { tokensApp.kick = null; throw new Error('acesso expirou'); }
+  if (!r.ok) throw new Error('resposta ' + r.status);
+  const st = (await r.json()).data?.[0]?.stream;
+  return st?.is_live ? (st.viewer_count ?? 0) : 'off';
+}
+async function audienciaYoutube() {
+  if (!yt.vid || !yt.chave) return cfg.youtube ? 'off' : null;
+  const r = await fetch(`https://www.youtube.com/youtubei/v1/updated_metadata?key=${yt.chave}&prettyPrint=false`, {
+    method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: yt.versao, hl: 'pt', gl: 'BR' } }, videoId: yt.vid }) });
+  if (!r.ok) throw new Error('resposta ' + r.status);
+  const j = await r.json();
+  for (const a of j.actions || []) {
+    const vc = a.updateViewershipAction?.viewCount?.videoViewCountRenderer;
+    if (vc) {
+      if (vc.originalViewCount != null) return Number(vc.originalViewCount);
+      const n = runsTexto(vc.viewCount).replace(/\D/g, '');
+      if (n) return Number(n);
+    }
+  }
+  return null;
+}
+let audienciaRodando = false;
+async function atualizarAudiencia() {
+  if (audienciaRodando || process.argv.includes('--demo')) return;
+  audienciaRodando = true;
+  const antes = JSON.stringify(audiencia);
+  for (const [plat, fn] of [['twitch', audienciaTwitch], ['youtube', audienciaYoutube], ['kick', audienciaKick]]) {
+    try { audiencia[plat] = await fn(); }
+    catch (e) { audiencia[plat] = null; log(`audiência ${plat}: ${e.message}`); }
+  }
+  audienciaRodando = false;
+  if (JSON.stringify(audiencia) !== antes) enviar({ tipo: 'audiencia', audiencia });
+}
+
 // ---------------------------------------------------------------- simulação (prévia com exemplos)
 const EXEMPLOS = [
   ['twitch', 'msg', 'LucasPlays', 'Salve Imp! Bora pegar esse chefe hoje', { membro: true }],
@@ -519,7 +594,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   if (p === '/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, cfg: cfgPublica() })}\n\n`);
+    res.write(`data: ${JSON.stringify({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, cfg: cfgPublica() })}\n\n`);
     clientes.add(res);
     const ka = setInterval(() => res.write(': ka\n\n'), 15000);
     req.on('close', () => { clientes.delete(res); clearInterval(ka); });
@@ -549,6 +624,9 @@ const server = http.createServer(async (req, res) => {
       if (antes.streamlabsToken !== cfg.streamlabsToken) conectarStreamlabs();
       if (antes.seJwt !== cfg.seJwt) conectarStreamElements();
       if (antes.livepixId !== cfg.livepixId || antes.livepixSecret !== cfg.livepixSecret) conectarLivePix();
+      if (['twitchClientId', 'twitchClientSecret', 'kickClientId', 'kickClientSecret', 'twitch', 'kick'].some(k => antes[k] !== cfg[k])) {
+        tokensApp.twitch = null; tokensApp.kick = null; atualizarAudiencia();
+      }
       enviar({ tipo: 'config', cfg: cfgPublica() });
     } else { res.writeHead(404); return res.end(); }
     return json(res, { ok: true });
@@ -574,6 +652,7 @@ server.listen(cfg.porta, '127.0.0.1', () => {
   log(`  Overlay (live):   http://127.0.0.1:${cfg.porta}/overlay`);
   if (process.argv.includes('--demo')) {
     // modo demonstração (prints e testes do visual): não conecta em nada, só mensagens de exemplo
+    Object.assign(audiencia, { twitch: 412, youtube: 1287, kick: 156 });
     Object.assign(status, { twitch: 'conectado: #manoimp', youtube: 'conectado: live', kick: 'conectado: mano_imp',
       streamlabs: 'conectado', streamelements: 'conectado', livepix: 'conectado' });
     // canais de exemplo só na memória (nada é salvo), para as menções de exemplo acenderem
@@ -585,4 +664,5 @@ server.listen(cfg.porta, '127.0.0.1', () => {
   }
   conectarTwitch(); conectarYoutube(); conectarKick();
   conectarStreamlabs(); conectarStreamElements(); conectarLivePix();
+  atualizarAudiencia(); setInterval(atualizarAudiencia, 30000);
 });

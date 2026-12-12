@@ -15,13 +15,14 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 - **Menções em destaque**: quem marca o canal (`@mano_imp`, `@manoimp` ou o @ de qualquer canal configurado) aparece em vermelho, com uma borda de neon acesa, no chat da live e na doca.
 - **Esconder**: tira uma mensagem da live na hora. Mensagens apagadas pelos moderadores também somem.
 - **Doações** do Streamlabs, do StreamElements e do LivePix, sem alerta repetido: subs e bits vêm só das plataformas.
+- **Audiência ao vivo**: quantas pessoas estão assistindo em cada plataforma e o **total das três**, atualizado a cada 30 s na doca.
 
 ## Telas
 
 | Doca de controle | Ações em cada mensagem | Configuração |
 |---|---|---|
 | ![Doca](docs/prints/doca.png) | ![Botões fixar e esconder](docs/prints/doca-acoes.png) | ![Canais e tokens](docs/prints/doca-config.png) |
-| Status das 6 conexões, mensagem fixada no topo e o chat junto | Passe o mouse: **fixar** na live ou **esconder** | Aba Conexões: canais e tokens, com o caminho de onde pegar cada um |
+| Status das 6 conexões, audiência ao vivo (total e cada plataforma), mensagem fixada e o chat | Passe o mouse: **fixar** na live ou **esconder** | Aba Conexões: canais e tokens, com o caminho de onde pegar cada um |
 
 ## Personalize do seu jeito
 
@@ -90,6 +91,13 @@ Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (feito para o 33)
 - **Streamlabs**: Configurações → Configurações da API → Tokens de API → Token de Socket API.
 - **StreamElements**: Minha conta → Canais → Mostrar segredos → Token JWT.
 - **LivePix**: dashboard → Configurações → API → Nova Aplicação, com a permissão de ler mensagens.
+
+**Audiência (pessoas assistindo agora):**
+- **YouTube**: automático, lido da mesma página da live que o chat usa.
+- **Twitch**: app grátis em dev.twitch.tv/console → Register Your Application (OAuth Redirect `http://localhost`) → Client ID e New Secret.
+- **Kick**: app grátis em kick.com → Configurações → Developer → Create App → Client ID e Client Secret.
+
+As duas usam as APIs oficiais. O total soma as plataformas que estão ao vivo.
 
 Os tokens ficam em `%APPDATA%\obs-studio\plugin_config\plugin-multichat-manoimp\config.json`.
 
