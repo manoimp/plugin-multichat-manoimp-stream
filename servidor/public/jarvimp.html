@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Impstudio × MULTICHAT · Jarvimp</title>
+<link href="/fontes/fontes.css" rel="stylesheet">
+<style>
+  /* Overlay do Jarvimp (Fonte de Navegador, fundo transparente). Tamanho sugerido: 640x420.
+     Quando alguém chama o Jarvimp no chat, a lanterninha entra pelo canto acesa, pensa, responde no balão;
+     quando a conversa acaba ela comemora, dá tchau e sai.
+     ?lado=esquerda → entra pela esquerda · ?fundo=1 → fundo escuro só para conferir fora do OBS
+     ?demo=1 → repete uma conversa de exemplo (para ver a animação) · ?icone=1 → só o rostinho (usado para gerar o ícone) */
+  :root { --principal: #FF0037; --texto-principal: #050403; --balao: #F2F2F2; --texto-balao: #050403;
+    --etiqueta: #050403; --texto-etiqueta: #F2F2F2; --fonte-titulo: "League Gothic", sans-serif; --fonte-texto: "Poppins", sans-serif;
+    --raio: 0px; --ease: cubic-bezier(.16,1,.3,1); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  body.fundo { background: radial-gradient(circle at 30% 40%, #3a2b2f, #0d0b0c 70%); }
+
+  .palco { position: absolute; inset: 0; }
+  .lanterna { position: absolute; right: 10px; bottom: 0; width: 220px; height: 300px;
+    transform: translateX(260px); opacity: 0; transition: transform .8s var(--ease), opacity .5s ease; }
+  .lanterna canvas { width: 100%; height: 100%; display: block; }
+  .lanterna::after { content: ""; position: absolute; left: 50%; bottom: 40px; width: 180px; height: 180px; transform: translate(-50%, 0);
+    background: radial-gradient(circle, rgba(255,138,42,.35), transparent 65%); opacity: 0; transition: opacity .6s; pointer-events: none; z-index: -1; }
+  body.no-ar .lanterna { transform: none; opacity: 1; }
+  body.no-ar .lanterna::after { opacity: 1; }
+  body.saindo .lanterna { transform: translateX(260px) rotate(8deg); opacity: 0; transition: transform .9s cubic-bezier(.55,0,1,.45), opacity .7s ease .2s; }
+
+  .balao { position: absolute; right: 200px; bottom: 170px; width: 400px; max-width: calc(100% - 210px);
+    opacity: 0; transform: translateY(16px) scale(.96); transform-origin: 100% 100%; transition: opacity .35s ease, transform .5s var(--ease); }
+  body.com-balao .balao { opacity: 1; transform: none; }
+  .balao .etq { display: inline-flex; align-items: center; gap: 8px; background: var(--etiqueta); color: var(--texto-etiqueta);
+    padding: 6px 12px 5px 8px; font: 800 15px/1 var(--fonte-texto); letter-spacing: .08em; border-radius: var(--raio) var(--raio) 0 0; }
+  .balao .etq i { width: 8px; height: 8px; border-radius: 50%; background: #ff8a2a; box-shadow: 0 0 8px #ff8a2a; animation: pisca 1.4s ease-in-out infinite; }
+  .balao .corpo { position: relative; background: var(--balao); color: var(--texto-balao); border-left: 5px solid var(--principal);
+    padding: 12px 16px 13px; font: 600 19px/1.32 var(--fonte-texto); border-radius: 0 var(--raio) var(--raio) var(--raio);
+    box-shadow: 0 14px 34px rgba(0,0,0,.4); overflow-wrap: anywhere; }
+  .balao .corpo::after { content: ""; position: absolute; right: -14px; bottom: 18px; border: 8px solid transparent; border-left: 14px solid var(--balao); border-right: 0; }
+  .balao .quem { display: block; font: 700 12px/1 var(--fonte-texto); letter-spacing: .12em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--principal) 62%, var(--texto-balao)); margin-bottom: 6px; }
+  .balao .pontos span { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--texto-balao); opacity: .3; animation: ponto 1s ease-in-out infinite; }
+  .balao .pontos span:nth-child(2) { animation-delay: .15s; } .balao .pontos span:nth-child(3) { animation-delay: .3s; }
+  .balao .txt.digita { animation: aparece .4s var(--ease) both; }
+
+  body.esquerda .lanterna { right: auto; left: 10px; transform: translateX(-260px); }
+  body.esquerda.no-ar .lanterna { transform: none; }
+  body.esquerda.saindo .lanterna { transform: translateX(-260px) rotate(-8deg); }
+  body.esquerda .balao { right: auto; left: 200px; transform-origin: 0 100%; }
+  body.esquerda .balao .corpo::after { right: auto; left: -14px; border-left: 0; border-right: 14px solid var(--balao); }
+
+  body.icone .lanterna { inset: 0; width: 100%; height: 100%; transform: none; opacity: 1; transition: none; }
+  body.icone .lanterna::after, body.icone .balao { display: none; }
+
+  @keyframes pisca { 50% { opacity: .35; } }
+  @keyframes ponto { 50% { opacity: 1; transform: translateY(-4px); } }
+  @keyframes aparece { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="palco">
+  <div class="balao"><div class="etq"><i></i><span id="nomeBot">JARVIMP</span></div><div class="corpo"><span class="quem" id="quem"></span><span class="txt" id="txt"></span></div></div>
+  <div class="lanterna"><canvas id="av"></canvas></div>
+</div>
+<script src="/comum.js"></script>
+<script type="module">
+import '/jarvimp/guia-avatar.js';
+const q = new URLSearchParams(location.search);
+if (q.get('fundo')) document.body.classList.add('fundo');
+if (q.get('lado') === 'esquerda') document.body.classList.add('esquerda');
+if (q.get('icone')) document.body.classList.add('icone');
+const avatar = window.LanterninhaAvatar.criar(document.getElementById('av'));
+const B = document.body, $ = id => document.getElementById(id);
+let timers = [];
+const limpar = () => { timers.forEach(clearTimeout); timers = []; };
+const depois = (ms, f) => timers.push(setTimeout(f, ms));
+
+function entrar() { B.classList.remove('saindo'); B.classList.add('no-ar'); }
+function balao(quem, html, digitando) {
+  $('quem').textContent = quem || '';
+  const t = $('txt'); t.classList.remove('digita'); void t.offsetWidth;
+  t.innerHTML = digitando ? '<span class="pontos"><span></span><span></span><span></span></span>' : html; if (!digitando) t.classList.add('digita');
+  B.classList.add('com-balao');
+}
+function chamado(user, pergunta) {
+  limpar(); entrar(); avatar.mudar('pensar');
+  balao(user ? '@' + user + ' chamou' : '', '', true);
+}
+function resposta(user, texto) {
+  limpar(); entrar();
+  const limpo = String(texto || '').replace(/^@\S+\s*/, '');
+  balao(user ? 'respondendo @' + user : '', esc(limpo));
+  avatar.mudar('falar', Math.min(7, 1.5 + limpo.length / 28), 'acesa');
+}
+function tchau(user) {
+  limpar();
+  balao('', esc('Tchau' + (user ? ', @' + user : '') + '! 👋 Qualquer coisa é só me chamar!'));
+  avatar.mudar('comemorar', 1.8, 'acesa');
+  depois(3200, () => { B.classList.remove('com-balao'); });
+  depois(3500, () => { B.classList.add('saindo'); B.classList.remove('no-ar'); avatar.mudar('dormindo'); });
+}
+
+if (q.get('icone')) { avatar.mudar('acesa'); }
+else if (q.get('demo')) {
+  const ciclo = () => {
+    chamado('LucasPlays', 'Jarvimp, tem comando do discord?');
+    setTimeout(() => resposta('LucasPlays', '@LucasPlays o !discord existe sim! É só mandar !discord no chat 😉'), 1800);
+    setTimeout(() => tchau('LucasPlays'), 8500);
+    setTimeout(ciclo, 15000);
+  };
+  setTimeout(ciclo, 600);
+}
+conectar(ev => {
+  if (ev.tipo === 'estado' || ev.tipo === 'config') aplicarVisual(ev.cfg?.visual);
+  if ((ev.tipo === 'estado' || ev.tipo === 'jarvimp-config') && ev.jarvimp) $('nomeBot').textContent = String(ev.jarvimp.nome || 'Jarvimp').toUpperCase();
+  if (q.get('demo') || q.get('icone') || ev.tipo !== 'jarvimp') return;
+  if (ev.acao === 'chamado') chamado(ev.user, ev.pergunta);
+  else if (ev.acao === 'resposta') resposta(ev.user, ev.resposta);
+  else if (ev.acao === 'tchau') tchau(ev.user);
+});
+</script>
+</body>
+</html>

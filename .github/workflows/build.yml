@@ -38,9 +38,12 @@ jobs:
           Expand-Archive node.zip -DestinationPath node-tmp
           New-Item -ItemType Directory -Force data/servidor | Out-Null
           Copy-Item (Get-ChildItem node-tmp -Recurse -Filter node.exe | Select-Object -First 1).FullName data/servidor/node.exe
-          Copy-Item servidor/server.js data/servidor/
+          Copy-Item servidor/server.js, servidor/jarvimp.js, servidor/package.json, servidor/package-lock.json data/servidor/
           Set-Content -Path data/servidor/versao.txt -Value '${{ steps.versao.outputs.versao }}' -NoNewline -Encoding ascii
           Copy-Item servidor/public data/servidor/public -Recurse
+          # SDK oficial da Anthropic (conversa do Jarvimp): instala só o necessário dentro do plugin
+          npm ci --omit=dev --no-audit --no-fund --prefix data/servidor
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci falhou' }
           Copy-Item (Get-ChildItem node-tmp -Recurse -Filter LICENSE | Select-Object -First 1).FullName data/servidor/NODE-LICENSE.txt
           Write-Host "Node: $zip"
 

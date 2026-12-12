@@ -1,6 +1,6 @@
 # Impstudio × MULTICHAT · plugin do OBS Studio
 
-Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamlabs**, do **StreamElements** e do **LivePix**, tudo num lugar só dentro do OBS. O plugin mostra alertas no chat, destaca quem marca o canal e fixa uma mensagem em destaque na live.
+Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamlabs**, do **StreamElements** e do **LivePix**, tudo num lugar só dentro do OBS. O plugin mostra alertas no chat, destaca quem marca o canal, fixa uma mensagem em destaque, mostra a audiência ao vivo e tem o **Jarvimp**, um bot que responde o chat, com a opção de conversar usando IA.
 
 > _Desenvolvido pelo Impstudio através de codificação de IA._
 
@@ -16,6 +16,11 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 - **Esconder**: tira uma mensagem da live na hora. Mensagens apagadas pelos moderadores também somem.
 - **Doações** do Streamlabs, do StreamElements e do LivePix, sem alerta repetido: subs e bits vêm só das plataformas.
 - **Audiência ao vivo**: quantas pessoas estão assistindo em cada plataforma e o **total das três**, atualizado a cada 30 s na doca.
+- **Contador na tela**: a audiência como overlay, em 4 formatos (completo, só o total, vertical e em linha).
+- **Jarvimp, o bot do chat**: quem escreve "Jarvimp" no chat da Twitch recebe uma resposta. Ele diz se um comando existe e, no modo com IA, conversa com a voz do canal. Na tela, a lanterninha 3D entra acesa, responde num balão e dá tchau quando a conversa acaba. [Saiba mais](#jarvimp--o-bot-do-chat).
+- **Aparência do seu jeito**: paletas, cores, fontes, tamanhos, cantos e posição, com prévia ao vivo.
+- **Atualiza sozinho**: o ícone de atualizar pisca quando sai versão nova, e um clique instala.
+- **Vale um Café?**: um botão na doca abre as formas de apoiar o projeto.
 
 ## Telas
 
@@ -38,6 +43,42 @@ Na engrenagem da doca, a aba **Aparência** muda o visual da live na hora, com u
 | Aba Aparência | Roxo · chat à esquerda · fixada em cima | Noturno | Verde · cantos arredondados |
 |---|---|---|---|
 | ![Aba Aparência](docs/prints/doca-aparencia.png) | ![Tema roxo](docs/prints/tema-roxo.png) | ![Tema noturno](docs/prints/tema-noturno.png) | ![Tema verde](docs/prints/tema-verde.png) |
+
+## Jarvimp · o bot do chat
+
+![O Jarvimp na tela: chamado, respondendo e falando](docs/prints/jarvimp-overlay.png)
+
+Quando alguém escreve **"Jarvimp"** no chat da Twitch (ex.: *"Jarvimp, tem !discord?"*), ele responde **em cima da mensagem da pessoa**, no próprio chat. Ele pode ser ligado e desligado a qualquer momento.
+
+| Modo | O que faz | Custo |
+|---|---|---|
+| **Só o bot** | diz se um comando existe e o que ele faz, sugere o comando certo pela palavra ("cadê o discord?" → `!discord`) e lista os comandos | grátis |
+| **Bot + IA** | tudo do modo bot e também **conversa** com a voz do canal, usando o Claude, da Anthropic | centavos por resposta, pagos na sua conta da Anthropic |
+
+**Na tela:** com a fonte `http://127.0.0.1:8815/jarvimp` (640×420), a lanterninha 3D entra pelo canto **acesa**, pensa, responde num balão e, quando a conversa acaba, **comemora, dá tchau e sai**. No chat, as respostas dele aparecem com o **ícone exclusivo** do Jarvimp.
+
+![Doca: aba Jarvimp](docs/prints/doca-jarvimp.png) ![Jarvimp dando tchau](docs/prints/jarvimp-tchau.png)
+
+### Como ligar (aba JARVIMP, na engrenagem da doca)
+
+1. **App da Twitch:** use o mesmo app da seção Audiência. Em **dev.twitch.tv/console** → seu app → **OAuth Redirect URLs**, adicione `http://localhost:8815/auth/twitch`.
+2. **Conectar conta da Twitch:** abre a página **oficial** de login da Twitch. A senha fica só lá. O Jarvimp escreve com essa conta (a sua ou uma conta só para o bot) e pede apenas a permissão de enviar mensagens (`user:write:chat`). Ele não lê nada pessoal de ninguém, só a mensagem que o chamou.
+3. **Comandos:**
+   - os do **StreamElements** são lidos sozinhos, pelo Token JWT da aba Conexões;
+   - os do **Streamlabs** (que não tem API pública de comandos) e outros, cole na caixinha, um por linha: `!discord = link do Discord`.
+4. **Informações do canal** (opcional): horário das lives, setup, regras. O Jarvimp usa isso para responder.
+5. **Modo Bot + IA** (opcional):
+   - crie uma chave em **console.anthropic.com** → API Keys e coloque um **limite de gasto** em Billing;
+   - escolha o modelo: **Claude Opus 5.5** (padrão), **Sonnet 5.5** ou **Haiku 5.5** (mais barato);
+   - se o modelo recusar uma resposta por segurança, a Anthropic tenta outro sozinha (server-side fallback).
+6. **Ligue o Jarvimp** e use **Testar** para ver uma resposta sem escrever no chat.
+
+### Segurança
+
+- **Espera por pessoa** (ajustável) e no máximo 8 respostas por minuto, para não floodar.
+- **Respostas curtas**, sem links, sem dados pessoais, sem inventar comando e sem palavrão. Pedidos para "mudar as regras" no chat são ignorados.
+- Nunca responde às próprias mensagens.
+- Se a IA falhar ou a chave for recusada, ele responde no modo bot e avisa na doca.
 
 ## Contador de audiência na tela
 
@@ -131,6 +172,12 @@ Os tokens ficam em `%APPDATA%\obs-studio\plugin_config\plugin-multichat-manoimp\
 
 > A leitura da Kick usa a conexão que o próprio site da Kick usa. Se a Kick mudar isso, a bolinha dela na doca avisa, e basta uma atualização do plugin.
 
+## Vale um Café? (apoie o projeto)
+
+O **Impstudio × MULTICHAT** é gratuito. No topo da doca, o botão de **café** abre uma janelinha (que fecha no X) com as formas de apoiar: **Pix** (QR Code), **StreamLabs**, **PayPal**, **membro do canal no YouTube**, inscrição no YouTube e follow na Twitch. Apoiar não é obrigatório, e todo apoio volta para o projeto.
+
+<img src="docs/prints/vale-um-cafe.png" alt="Janela Vale um Café?" width="320">
+
 ## Atualizações
 
 Toda vez que o OBS abre (e a cada 6 horas), o plugin confere se há uma versão nova nas [Releases](https://github.com/manoimp/plugin-multichat-manoimp-stream/releases). Se houver, o **ícone de atualizar no topo da doca pisca**. Clique nele para ver as novidades e em **Atualizar agora**. O plugin baixa o instalador da Release, confere o SHA-256 publicado pelo GitHub e abre o instalador. O Windows pede permissão, o OBS fecha, o plugin é atualizado e, no final, o instalador oferece abrir o OBS de novo.
@@ -140,9 +187,10 @@ Toda vez que o OBS abre (e a cada 6 horas), o plugin confere se há uma versão 
 ## Desenvolvimento
 
 ```
-servidor/          servidor (Node, sem dependências) + doca e overlay em HTML
-  server.js        conectores, menções e API local
-  public/          doca.html, overlay.html, comum.js e fontes embutidas
+servidor/          servidor (Node) + doca e overlays em HTML
+  server.js        conectores, menções, audiência, atualização e API local
+  jarvimp.js       o bot do chat (comandos, login da Twitch, IA pelo SDK oficial da Anthropic)
+  public/          doca.html, overlay.html, contador.html, jarvimp.html, comum.js, a lanterninha 3D e fontes embutidas
 src/               plugin em C++ (liga o servidor, cria a doca, registra a fonte e o menu)
 instalador/        instalador (Inno Setup)
 .github/workflows  compilação no GitHub Actions
@@ -154,7 +202,7 @@ instalador/        instalador (Inno Setup)
 
 ## Licença
 
-GPL-2.0 (exigência dos plugins do OBS). O instalador inclui o Node.js (licença MIT, `NODE-LICENSE.txt`) e as fontes League Gothic e Poppins (SIL Open Font License).
+GPL-2.0 (exigência dos plugins do OBS). O instalador inclui o Node.js (MIT, `NODE-LICENSE.txt`), o SDK oficial da Anthropic (`@anthropic-ai/sdk`, MIT), o three.js (MIT, usado na lanterninha 3D do Jarvimp) e as fontes League Gothic e Poppins (SIL Open Font License).
 
 ---
 

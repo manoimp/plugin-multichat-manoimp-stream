@@ -1,0 +1,9 @@
+{
+  "name": "impstudio-multichat-servidor",
+  "private": true,
+  "description": "Servidor do Impstudio × MULTICHAT (plugin do OBS). Desenvolvido pelo Impstudio através de codificação de IA.",
+  "license": "GPL-2.0-or-later",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

@@ -19,8 +19,14 @@ const PADRAO = { porta: 8815, twitch: '', youtube: '', kick: '', kickChatroomId:
   // doações (segredos: ficam só neste PC, nunca vão para a doca nem para o overlay)
   streamlabsToken: '', seJwt: '', livepixId: '', livepixSecret: '',
   // audiência (apps oficiais grátis): Twitch Dev e Kick Developer
-  twitchClientId: '', twitchClientSecret: '', kickClientId: '', kickClientSecret: '' };
-const SEGREDOS = ['streamlabsToken', 'seJwt', 'livepixId', 'livepixSecret', 'twitchClientId', 'twitchClientSecret', 'kickClientId', 'kickClientSecret'];
+  twitchClientId: '', twitchClientSecret: '', kickClientId: '', kickClientSecret: '',
+  // Jarvimp (bot do chat): desligado até a pessoa ligar
+  jarvimpAtivo: false, jarvimpModo: 'bot', jarvimpNome: 'Jarvimp', jarvimpModelo: 'claude-opus-5-5',
+  jarvimpComandos: '', jarvimpInfo: '', jarvimpEspera: 20,
+  anthropicKey: '', twitchUserToken: '', twitchUserRefresh: '' };
+const SEGREDOS = ['streamlabsToken', 'seJwt', 'livepixId', 'livepixSecret', 'twitchClientId', 'twitchClientSecret', 'kickClientId', 'kickClientSecret',
+  'anthropicKey', 'twitchUserToken', 'twitchUserRefresh'];
+const SO_SERVIDOR = ['twitchUserToken', 'twitchUserRefresh'];   // nunca vêm da doca (só do login da Twitch)
 
 // aparência (aba Aparência da doca): o padrão é o visual do Mano Imp; cada pessoa muda como quiser
 const VISUAL_PADRAO = {
@@ -165,9 +171,11 @@ function conectarTwitch() {
       if (cmd === 'PRIVMSG') {
         let texto = trailing, acao = false;
         if (texto.startsWith('\x01ACTION ')) { texto = texto.slice(8, -1); acao = true; }
-        const base = { id: 'tw-' + (tags.id || Date.now()), plat: 'twitch', user, cor: tags.color || '', papel, partes: partesTwitch(texto, tags.emotes), acao };
+        const login = prefixo.split('!')[0].toLowerCase();
+        if (jarvimp && jarvimp.ecoDoBot(login, texto)) continue;       // a resposta do Jarvimp já entrou com o ícone dele
+        const base = { id: 'tw-' + (tags.id || Date.now()), plat: 'twitch', user, login, cor: tags.color || '', papel, partes: partesTwitch(texto, tags.emotes), acao };
         if (tags.bits) novaMsg({ ...base, tipo: 'alerta', alerta: 'bits', titulo: `${user} mandou ${tags.bits} bits`, valor: tags.bits });
-        else novaMsg({ ...base, tipo: 'msg' });
+        else { const m = { ...base, tipo: 'msg' }; novaMsg(m); if (jarvimp) jarvimp.aoChat(m).catch(e => log('Jarvimp:', e.message)); }
       } else if (cmd === 'USERNOTICE') {
         const id = tags['msg-id'];
         const mapa = { sub: 'sub', resub: 'sub', subgift: 'gift', submysterygift: 'gift', raid: 'raid', anongiftpaidupgrade: 'sub', giftpaidupgrade: 'sub' };
@@ -637,12 +645,16 @@ function corpo(req) {
 }
 const json = (res, o) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
 
+// ---------------------------------------------------------------- JARVIMP (bot do chat) — ver jarvimp.js
+let jarvimp = null;
+jarvimp = require('./jarvimp')({ cfg, salvarCfg, enviar, novaMsg, log, porta: cfg.porta });
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   if (p === '/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, atualizacao, cfg: cfgPublica() })}\n\n`);
+    res.write(`data: ${JSON.stringify({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, atualizacao, jarvimp: jarvimp.publico(), cfg: cfgPublica() })}\n\n`);
     clientes.add(res);
     const ka = setInterval(() => res.write(': ka\n\n'), 15000);
     req.on('close', () => { clientes.delete(res); clearInterval(ka); });
@@ -655,6 +667,24 @@ const server = http.createServer(async (req, res) => {
     else if (acao === 'desafixar') { fixada = null; enviar({ tipo: 'fixar', msg: null }); }
     else if (acao === 'esconder') esconder(m => m.id === b.id);
     else if (acao === 'simular') simular();
+    else if (acao === 'jarvimp-login') {
+      if (!cfg.twitchClientId || !cfg.twitchClientSecret) return json(res, { ok: false, erro: 'Preencha antes o app da Twitch (Client ID e Secret) na seção Audiência.' });
+      // abre o navegador padrão na página oficial de login da Twitch (passando pelo servidor para gerar a proteção do login)
+      require('child_process').spawn('explorer.exe', [`http://localhost:${cfg.porta}/auth/twitch/iniciar`], { detached: true, stdio: 'ignore' }).unref();
+    }
+    else if (acao === 'jarvimp-sair') jarvimp.desconectar();
+    else if (acao === 'abrir-link') {
+      // abre no navegador padrão SÓ os endereços do "Vale um Café?" e do projeto (lista fixa)
+      const PERMITIDOS = ['https://streamlabs.com/mano_imp1/tip', 'https://www.youtube.com/@manoimp/join', 'https://www.youtube.com/@manoimp?sub_confirmation=1',
+        'https://www.twitch.tv/mano_imp', 'https://github.com/manoimp/plugin-multichat-manoimp-stream', 'https://console.anthropic.com/settings/keys', 'https://dev.twitch.tv/console'];
+      if (!PERMITIDOS.includes(b.url)) return json(res, { ok: false });
+      require('child_process').spawn('explorer.exe', [b.url], { detached: true, stdio: 'ignore' }).unref();
+    }
+    else if (acao === 'jarvimp-comandos') await jarvimp.lerComandosSE();
+    else if (acao === 'jarvimp-testar') {
+      const resposta = await jarvimp.responder({ user: 'Teste', login: 'teste-doca', texto: String(b.texto || '').slice(0, 300), teste: true });
+      return json(res, { ok: true, resposta });
+    }
     else if (acao === 'verificar-atualizacao') { await verificarAtualizacao(); return json(res, { ok: true, atualizacao }); }
     else if (acao === 'atualizar') {
       try { await baixarEInstalar(); }
@@ -665,7 +695,7 @@ const server = http.createServer(async (req, res) => {
       if (b.visual === null) cfg.visual = { ...VISUAL_PADRAO };                 // restaurar padrão
       else if (b.visual) cfg.visual = limparVisual({ ...cfg.visual, ...b.visual });
       for (const k of Object.keys(PADRAO)) {
-        if (!(k in b) || k === 'porta') continue;
+        if (!(k in b) || k === 'porta' || SO_SERVIDOR.includes(k)) continue;
         if (SEGREDOS.includes(k)) {            // segredo: vazio = mantém o salvo; null = apaga
           if (b[k] === null) cfg[k] = ''; else if (typeof b[k] === 'string' && b[k].trim()) cfg[k] = b[k].trim();
         } else cfg[k] = b[k];
@@ -677,6 +707,8 @@ const server = http.createServer(async (req, res) => {
       if (antes.streamlabsToken !== cfg.streamlabsToken) conectarStreamlabs();
       if (antes.seJwt !== cfg.seJwt) conectarStreamElements();
       if (antes.livepixId !== cfg.livepixId || antes.livepixSecret !== cfg.livepixSecret) conectarLivePix();
+      if (antes.seJwt !== cfg.seJwt) jarvimp.lerComandosSE();
+      jarvimp.avisarDoca();
       if (['twitchClientId', 'twitchClientSecret', 'kickClientId', 'kickClientSecret', 'twitch', 'kick'].some(k => antes[k] !== cfg[k])) {
         tokensApp.twitch = null; tokensApp.kick = null; atualizarAudiencia();
       }
@@ -684,7 +716,24 @@ const server = http.createServer(async (req, res) => {
     } else { res.writeHead(404); return res.end(); }
     return json(res, { ok: true });
   }
-  const rotas = { '/': '/doca.html', '/doca': '/doca.html', '/overlay': '/overlay.html', '/contador': '/contador.html' };
+  if (p === '/auth/twitch/iniciar') {
+    if (!cfg.twitchClientId) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Preencha o app da Twitch na doca (seção Audiência).'); }
+    res.writeHead(302, { Location: jarvimp.urlLogin() }); return res.end();
+  }
+  if (p === '/auth/twitch') {
+    const pagina = (titulo, texto) => `<!DOCTYPE html><meta charset="utf-8"><title>${titulo}</title><body style="font:16px Poppins,Segoe UI,sans-serif;background:#121112;color:#f2f2f2;display:grid;place-items:center;height:100vh;margin:0"><div style="max-width:520px;text-align:center"><h1 style="color:#FF0037;font-family:'League Gothic',Impact,sans-serif;font-weight:400;font-size:44px;margin:0 0 10px">${titulo}</h1><p>${texto}</p><p style="color:#8d898d;font-size:12px">Impstudio × MULTICHAT · Desenvolvido pelo Impstudio através de codificação de IA</p></div>`;
+    const esc = t => String(t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+    if (url.searchParams.get('error')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(pagina('Login cancelado', 'Nada foi conectado. Pode fechar esta aba.')); }
+    try {
+      const nome = await jarvimp.concluirLogin(url.searchParams.get('code'), url.searchParams.get('state'));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(pagina('Jarvimp conectado!', `Ele vai responder no chat como <b>${esc(nome)}</b>. Pode fechar esta aba e voltar para o OBS.`));
+    } catch (e) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(pagina('Não deu certo', esc(e.message) + '<br><br>Confira se o endereço de retorno do app da Twitch é exatamente <b>' + esc(jarvimp.REDIRECT) + '</b>.'));
+    }
+  }
+  const rotas = { '/': '/doca.html', '/doca': '/doca.html', '/overlay': '/overlay.html', '/contador': '/contador.html', '/jarvimp': '/jarvimp.html' };
   const arq = path.join(DIR, 'public', path.normalize(rotas[p] || p).replace(/^([\\/]\.\.)+/, ''));
   if (!arq.startsWith(path.join(DIR, 'public'))) { res.writeHead(403); return res.end(); }
   fs.readFile(arq, (err, data) => {

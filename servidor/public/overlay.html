@@ -31,6 +31,9 @@
   .m { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; flex: none; zoom: var(--esc-chat);
     animation: entra .5s var(--ease) both; transform-origin: left bottom; }
   .m .meta { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 4px 9px; background: var(--etiqueta); border-radius: var(--raio); }
+  .m .meta img.ico-jarvimp, .card .etq img.ico-jarvimp { width: 24px; height: 24px; border-radius: 5px; display: block; }
+  .c img.ico-jarvimp { display: inline-block; height: calc(var(--letra, 16px) + 3px); width: auto; margin: 0 6px 0 0; vertical-align: -4px; border-radius: 3px; }
+  .m.bot .meta { background: var(--principal); } .m.bot .nome { color: var(--texto-principal); }
   .m .meta svg { width: 22px; height: 22px; display: block; padding: 2px; background: #F2F2F2; border-radius: 4px; } /* ícone sempre legível, em qualquer cor de etiqueta */
   .m .nome { font: 800 20px/1 var(--fonte-texto); letter-spacing: .04em; color: var(--texto-etiqueta); }
   .m.membro .meta { background: var(--principal); } .m.membro .nome { color: var(--texto-principal); }
@@ -200,7 +203,7 @@ function item(m) {
     d.innerHTML = `<div class="faixa">${ICONE[m.plat]}</div><div class="info"><div class="rot">${rot}</div>
       <div class="tit">${tit}</div>${m.partes?.length ? `<div class="extra">${htmlPartes(m.partes)}</div>` : ''}</div>`;
   } else {
-    d.className = 'm' + (m.papel?.membro ? ' membro' : '') + (m.mencao ? ' mencao' : '');
+    d.className = 'm' + (m.papel?.membro ? ' membro' : '') + (m.mencao ? ' mencao' : '') + (m.bot ? ' bot' : '');
     const tag = (m.mencao ? `<span class="tag marcou">${esc(VISUAL.textoMencao || '@ MARCOU O CANAL')}</span>` : '') +
       (m.papel?.dono ? '<span class="tag">DONO</span>' : m.papel?.mod ? '<span class="tag">MOD</span>' : '');
     d.innerHTML = `<div class="meta">${ICONE[m.plat]}<span class="nome">${esc(m.user)}</span>${tag}</div><div class="msg">${htmlPartes(m.partes)}</div>`;

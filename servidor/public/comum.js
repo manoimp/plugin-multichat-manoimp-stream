@@ -8,7 +8,8 @@ const ICONE = {
   streamelements: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#1C2A5A"/><text x="12" y="16.2" text-anchor="middle" font-family="Poppins,Arial" font-weight="800" font-size="10.5" fill="#FFFFFF">SE</text></svg>',
   livepix: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#050403"/><path fill="#32BCAD" d="m12 4.2 3.3 3.3-2 2-1.3-1.3-1.3 1.3-2-2L12 4.2Zm-4.5 4.5 2 2L8.2 12l1.3 1.3-2 2L4.2 12l3.3-3.3Zm9 0 3.3 3.3-3.3 3.3-2-2 1.3-1.3-1.3-1.3 2-2ZM12 13.3l1.3 1.3 2 2L12 19.8l-3.3-3.2 2-2 1.3-1.3Z"/></svg>',
 };
-const NOME_PLAT = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick', streamlabs: 'Streamlabs', streamelements: 'StreamElements', livepix: 'LivePix' };
+ICONE.jarvimp = '<img class="ico-jarvimp" src="/jarvimp/icone.png" alt="Jarvimp">';   // ícone exclusivo do bot do chat
+const NOME_PLAT = { jarvimp: 'Jarvimp', twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick', streamlabs: 'Streamlabs', streamelements: 'StreamElements', livepix: 'LivePix' };
 const ROTULO_ALERTA = { sub: 'NOVO MEMBRO', gift: 'PRESENTE', raid: 'RAID', bits: 'BITS', superchat: 'SUPER CHAT', follow: 'SEGUIU', doacao: 'DOAÇÃO' };
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }

@@ -45,7 +45,9 @@
   .m { position: relative; display: flex; gap: 8px; padding: 6px 10px; border-left: 3px solid transparent; animation: entra .35s var(--ease); }
   .m:hover { background: #1b191b; }
   .m.e-fixada { border-left-color: var(--verm); background: #21161a; }
-  .m .ico { width: 16px; height: 16px; flex: none; margin-top: 2px; } .m .ico svg { width: 16px; height: 16px; }
+  .m .ico { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+  .m .ico img.ico-jarvimp { width: 18px; height: 18px; border-radius: 4px; margin: -1px; }
+  .m.bot { background: color-mix(in srgb, #ff8a2a 10%, #121112); border-left-color: #ff8a2a; } .m .ico svg { width: 16px; height: 16px; }
   .m .corpo { min-width: 0; flex: 1; word-wrap: break-word; }
   .m .nome { font-weight: 700; margin-right: 5px; }
   .m .tag { display: inline-block; font: 800 9px/1 Poppins; letter-spacing: .08em; padding: 3px 4px 2px; margin-right: 4px; vertical-align: 1px; background: var(--gelo); color: var(--preto); }
@@ -160,6 +162,47 @@
   .att-notas:empty { display: none; }
   .att-msg { font-size: 11px; color: var(--cinza); margin-bottom: 8px; } .att-msg:empty { display: none; } .att-msg.erro { color: #ff6b85; }
   .att-botoes { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+
+  /* aba Jarvimp */
+  .jv-topo { display: flex; gap: 10px; align-items: center; background: #1c1a1c; padding: 10px; margin-bottom: 10px; border-left: 3px solid #ff8a2a; }
+  .jv-topo img { width: 46px; height: 46px; border-radius: 8px; flex: none; }
+  .jv-topo b { display: block; font: 700 13px/1.2 Poppins; color: var(--gelo); margin-bottom: 3px; } .jv-topo span { font-size: 11px; color: var(--cinza); }
+  .jv-liga input { width: 18px; height: 18px; } .jv-liga b { color: var(--gelo); font-size: 12px; }
+  .jv-conta, .jv-se, .jv-teste { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .jv-conta span, .jv-se span { flex: 1; font-size: 12px; color: var(--gelo); }
+  .jv-conta span.ok { color: #6ee08f; }
+  .jv-ico { width: 16px; text-align: center; color: #d97757; font-size: 14px; }
+  .painel textarea { width: 100%; background: var(--preto); border: 1px solid var(--linha); color: var(--gelo); font: 500 12px/1.4 Poppins; padding: 7px 8px; resize: vertical; margin-bottom: 8px; }
+  .painel textarea:focus { outline: 1px solid var(--verm); }
+  .jv-teste input { flex: 1; background: var(--preto); border: 1px solid var(--linha); color: var(--gelo); font: 500 12px Poppins; padding: 6px 8px; }
+  .jv-resp { font-size: 12px; color: var(--gelo); background: #1c1a1c; border-left: 3px solid #ff8a2a; padding: 8px 10px; white-space: pre-wrap; }
+  .jv-resp:empty { display: none; }
+  #jvIA[hidden] { display: none; }
+
+  /* Vale um Café? (janela de apoio, igual à do DropQuest) */
+  #bCafe svg { width: 18px; height: 18px; }
+  .cafe-fundo { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(5,4,3,.72); padding: 14px 10px; overflow-y: auto; }
+  .cafe-fundo.on { display: block; animation: entra .25s var(--ease); }
+  .cafe-janela { background: #171517; border-top: 4px solid var(--verm); box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+  .cafe-cab { display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: 1px solid var(--linha); }
+  .cafe-ico { width: 38px; height: 38px; display: grid; place-items: center; background: var(--verm); color: var(--tp); flex: none; }
+  .cafe-ico svg { width: 24px; height: 24px; }
+  .cafe-cab div { flex: 1; } .cafe-cab b { display: block; font: 400 26px/1 "League Gothic", sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+  .cafe-cab small { font-size: 11px; color: var(--cinza); }
+  .cafe-cab button { width: 30px; height: 30px; background: #262426; color: var(--gelo); font-size: 18px; flex: none; }
+  .cafe-cab button:hover { background: var(--verm); color: var(--tp); }
+  .cafe-corpo { padding: 12px; font-size: 12px; color: #d8d4d8; }
+  .cafe-corpo p { margin: 0 0 10px; line-height: 1.5; }
+  .cafe-bloco { background: #1c1a1c; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 5px; line-height: 1.45; }
+  .cafe-bloco > b { color: var(--gelo); font-size: 12.5px; }
+  .cafe-pix { flex-direction: row; gap: 10px; align-items: center; }
+  .cafe-pix img { width: 116px; height: auto; background: #fff; padding: 4px; flex: none; }
+  .cafe-pix div { display: flex; flex-direction: column; gap: 4px; } .cafe-pix em { color: #ff8a2a; font-style: normal; font-weight: 600; }
+  .cafe-valor { color: var(--verm); }
+  .cafe-botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .cafe-botoes .btn:not(.verm) { background: #2e2a2e; } .cafe-botoes .btn:not(.verm):hover { background: #3a353a; }
+  .cafe-aviso { font-size: 11px; color: var(--cinza); line-height: 1.5; padding: 4px 2px 8px; }
+  .cafe-rodape { font-size: 10px; color: #6d696d; text-align: center; padding-top: 6px; border-top: 1px solid var(--linha); }
   /* copiar links */
   .copiar-mini { width: 30px; height: 30px; display: grid; place-items: center; background: #262426; color: var(--gelo); flex: none; }
   .copiar-mini:hover { background: var(--verm); color: var(--tp); } .copiar-mini svg { width: 15px; height: 15px; }
@@ -181,10 +224,38 @@
 <header>
   <div class="marca"><b>IMPSTUDIO</b><span class="x">×</span>MULTICHAT</div>
   <div class="espaco"></div>
+  <button class="btn-cab" id="bCafe" title="Vale um Café? (Apoie o projeto)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 9h12.6v4.6a5.6 5.6 0 0 1-5.6 5.6H9.2a5.6 5.6 0 0 1-5.6-5.6z" fill="currentColor"/><path d="M16.2 10.6h1.6a2.7 2.7 0 0 1 0 5.4h-1.9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.2 21.3h15.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.6 2.6c-1.1 1.4 1.1 2.3 0 3.9M11.8 2.6c-1.1 1.4 1.1 2.3 0 3.9" fill="none" stroke="#ff8a2a" stroke-width="1.5" stroke-linecap="round"/></svg></button>
   <button class="btn-cab" id="bAtt" title="Verificar atualização do plugin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg><i class="att-ponto"></i></button>
   <button class="btn-cab" id="bConfig" title="Configurações: conexões e aparência"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
 </header>
 
+
+<div class="cafe-fundo" id="cafe" role="dialog" aria-label="Vale um Café?">
+  <div class="cafe-janela">
+    <div class="cafe-cab"><span class="cafe-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 9h12.6v4.6a5.6 5.6 0 0 1-5.6 5.6H9.2a5.6 5.6 0 0 1-5.6-5.6z" fill="currentColor"/><path d="M16.2 10.6h1.6a2.7 2.7 0 0 1 0 5.4h-1.9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.2 21.3h15.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.6 2.6c-1.1 1.4 1.1 2.3 0 3.9M11.8 2.6c-1.1 1.4 1.1 2.3 0 3.9" fill="none" stroke="#ff8a2a" stroke-width="1.5" stroke-linecap="round"/></svg></span><div><b>Vale um Café?</b><small>(Apoie o Projeto)</small></div><button id="cafeFechar" title="Fechar">×</button></div>
+    <div class="cafe-corpo">
+      <p>O <b>Impstudio × MULTICHAT</b> é gratuito e feito com carinho pelo <b>Mano Imp</b>. Se ele te ajuda nas lives, um cafezinho ajuda a manter o projeto vivo e cheio de novidades.</p>
+      <div class="cafe-bloco cafe-pix">
+        <img src="/apoio/pix.png" alt="QR Code Pix">
+        <div><b>Doação por Pix · só no Brasil</b><span>Abra o app do seu banco, escolha <b>Pix › Ler QR Code</b> e aponte a câmera do celular para o código. Qualquer valor já faz diferença!</span><em>Valeu demais pelo apoio! 🙏</em></div>
+      </div>
+      <div class="cafe-bloco">
+        <b>Outras formas de doar</b><span>Também dá para mandar uma doação pelo <b>StreamLabs</b> ou pelo <b>PayPal</b>.</span>
+        <div class="cafe-botoes"><button class="btn verm" data-abrir="https://streamlabs.com/mano_imp1/tip">Mandar uma doação (StreamLabs)</button><button class="btn" id="cafePaypal" title="Clique para copiar o e-mail e envie pelo app ou site do PayPal (Enviar dinheiro)">PayPal: copiar e-mail</button></div>
+      </div>
+      <div class="cafe-bloco">
+        <b>Membro do canal no YouTube</b><span>Se você quiser apoiar financeiramente pelo <b>YouTube</b>, pode se tornar <b>membro do canal</b> pelo valor de <b class="cafe-valor">R$ 3,99</b>/mês · plano base.</span>
+        <div class="cafe-botoes"><button class="btn verm" data-abrir="https://www.youtube.com/@manoimp/join">É só clicar aqui e virar membro</button></div>
+      </div>
+      <div class="cafe-bloco">
+        <b>Outra forma de ajudar</b><span>Se curtiu o trabalho e quer ajudar de outra forma, se inscreva no <b>YouTube</b> e siga na <b>Twitch</b>.</span>
+        <div class="cafe-botoes"><button class="btn" data-abrir="https://www.youtube.com/@manoimp?sub_confirmation=1">Inscrever-se no YouTube</button><button class="btn" data-abrir="https://www.twitch.tv/mano_imp">Seguir na Twitch</button></div>
+      </div>
+      <div class="cafe-aviso"><b>Apoiar não é obrigatório</b>, apenas se você desejar e acreditar no projeto. Todo apoio (Pix, StreamLabs, PayPal, membro no YouTube ou sub na Twitch) volta para o projeto: novas funções e atualizações.</div>
+      <div class="cafe-rodape">Desenvolvido pelo Impstudio através de codificação de IA</div>
+    </div>
+  </div>
+</div>
 <div class="painel-att" id="painelAtt">
   <div class="att-cab"><b id="attTitulo">Atualização do plugin</b><button id="attFechar" title="Fechar">×</button></div>
   <div class="att-versoes"><span>Instalada <b id="attAtual">—</b></span><span id="attNovaCx">Nova <b id="attNova">—</b></span></div>
@@ -199,7 +270,7 @@
 </div>
 
 <div class="painel" id="painel">
-  <div class="abas"><button data-aba="abaConexoes" class="on">CONEXÕES</button><button data-aba="abaAparencia">APARÊNCIA</button></div>
+  <div class="abas"><button data-aba="abaConexoes" class="on">CONEXÕES</button><button data-aba="abaAparencia">APARÊNCIA</button><button data-aba="abaJarvimp">JARVIMP</button></div>
   <div class="aba on" id="abaConexoes">
   <label><span id="iTw"></span><input id="cTw" placeholder="canal da Twitch"></label>
   <label><span id="iYt"></span><input id="cYt" placeholder="@canal do YouTube ou link da live"></label>
@@ -232,6 +303,7 @@
       <div class="ce-previa" id="cePreviaCx"><iframe id="cePrevia" title="Prévia do contador" scrolling="no"></iframe></div>
       <button class="btn verm ce-copiar" id="ceCopiar" data-link="/contador">Copiar link do contador</button>
     </div>
+    <div class="lk"><span><b>Jarvimp na tela</b><i>640×420 · entra aceso, responde e dá tchau</i></span><button data-link="/jarvimp">Copiar</button></div>
     <div class="lk"><span><b>Chat + mensagem fixada</b><i>1920×1080</i></span><button data-link="/overlay">Copiar</button></div>
     <div class="lk"><span><b>Só o chat (balões)</b><i>520×900</i></span><button data-link="/overlay?so=chat">Copiar</button></div>
     <div class="lk"><span><b>Só o chat (compacto)</b><i>940×170</i></span><button data-link="/overlay?so=chat&estilo=compacto&letra=16">Copiar</button></div>
@@ -240,6 +312,38 @@
   <div class="dica">No OBS: Fontes → + → Fonte de Navegador → cole o link, coloque o tamanho indicado e posicione onde quiser. A fonte "Impstudio × MULTICHAT (overlay)" do plugin também funciona para o chat.</div>
   </div>
 
+
+  <div class="aba" id="abaJarvimp">
+    <div class="jv-topo"><img src="/jarvimp/icone.png" alt=""><div><b>Jarvimp · o bot do chat</b><span>Quando alguém escreve "<span id="jvGatilho">Jarvimp</span>" no chat da Twitch, ele responde em cima da mensagem da pessoa.</span></div></div>
+    <label class="campo jv-liga"><span><b>Jarvimp ligado</b></span><input type="checkbox" id="jvAtivo"></label>
+    <div class="campo"><span>Como ele responde</span><div class="segmento" id="jvModo"><button data-v="bot">Só o bot</button><button data-v="ia">Bot + IA</button></div></div>
+    <div class="dica" id="jvModoDica"></div>
+
+    <div class="secao">CONTA DA TWITCH QUE ESCREVE AS RESPOSTAS</div>
+    <div class="jv-conta"><span id="jvConta">Não conectada</span><button class="btn verm" id="jvLogin">Conectar conta da Twitch</button><button class="btn" id="jvSair" hidden>Desconectar</button></div>
+    <div class="dica">Abre a página oficial de login da Twitch; a senha fica só lá. Usa o app da Twitch da seção <b>Audiência</b> (aba Conexões). No <b>dev.twitch.tv/console</b>, no seu app, adicione em <b>OAuth Redirect URLs</b>: <b id="jvRedirect">http://localhost:8815/auth/twitch</b></div>
+
+    <div id="jvIA">
+      <div class="secao">INTELIGÊNCIA ARTIFICIAL (CLAUDE, DA ANTHROPIC)</div>
+      <label><span id="jvIcoChave" class="jv-ico">✦</span><input id="jvChave" type="password" autocomplete="off"><button class="apagar" data-k="anthropicKey" title="Desligar">×</button></label>
+      <div class="dica"><b>console.anthropic.com</b> → API Keys → Create Key. Em Billing → Limits, coloque um limite de gasto por mês. Cada resposta custa centavos.</div>
+      <label class="campo"><span>Modelo</span><select id="jvModelo"><option value="claude-opus-5-5">Claude Opus 5.5 (padrão)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (mais barato)</option></select></label>
+    </div>
+
+    <div class="secao">COMANDOS QUE ELE CONHECE</div>
+    <div class="jv-se"><span id="jvSE">StreamElements: —</span><button class="btn" id="jvAtualizarSE">Atualizar</button></div>
+    <div class="dica">Os do <b>StreamElements</b> vêm sozinhos pelo Token JWT (aba Conexões). Os do <b>Streamlabs</b> e outros: cole abaixo, um por linha.</div>
+    <textarea id="jvComandos" rows="5" spellcheck="false" placeholder="!discord = link do Discord do canal&#10;!pc = configuração do PC&#10;!parceiros = cupons dos parceiros"></textarea>
+    <div class="secao">INFORMAÇÕES DO CANAL (ele usa para responder)</div>
+    <textarea id="jvInfo" rows="5" placeholder="Ex.: Lives de segunda a sexta às 20h. Jogo do momento: Path of Exile 2. Regras do chat: respeito acima de tudo."></textarea>
+    <label class="campo"><span>Nome que chama o bot</span><input id="jvNome" maxlength="20" placeholder="Jarvimp"></label>
+    <label class="campo"><span>Espera por pessoa</span><input type="range" id="jvEspera" min="5" max="120" step="5"><output></output></label>
+    <button class="btn verm" id="jvSalvar">Salvar o Jarvimp</button>
+
+    <div class="secao">TESTAR (não escreve no chat)</div>
+    <div class="jv-teste"><input id="jvPergunta" placeholder="Jarvimp, tem !discord?"><button class="btn" id="jvTestar">Perguntar</button></div>
+    <div class="jv-resp" id="jvResp"></div>
+  </div>
   <div class="aba" id="abaAparencia">
     <div class="previa"><iframe id="previa" title="Prévia do overlay"></iframe></div>
     <div class="dica">Prévia ao vivo: o que você mudar aqui aparece na hora na live.</div>
@@ -316,7 +420,7 @@ function tags(p) {
 }
 function linha(m) {
   const d = document.createElement('div');
-  d.className = 'm' + (m.tipo === 'alerta' ? ' alerta ' + m.plat : '') + (m.mencao ? ' mencao' : '') + (m.id === fixadaId ? ' e-fixada' : '');
+  d.className = 'm' + (m.tipo === 'alerta' ? ' alerta ' + m.plat : '') + (m.mencao ? ' mencao' : '') + (m.bot ? ' bot' : '') + (m.id === fixadaId ? ' e-fixada' : '');
   d.dataset.id = m.id;
   const acoes = `<div class="acoes"><button data-a="fixar" title="Fixar na live">${IC_FIXAR}</button><button data-a="esconder" title="Esconder da live">${IC_X}</button></div>`;
   if (m.tipo === 'alerta') {
@@ -373,7 +477,7 @@ $('iTw2').innerHTML = ICONE.twitch; $('iKk2').innerHTML = ICONE.kick;
 $('iSl').innerHTML = ICONE.streamlabs; $('iSe').innerHTML = ICONE.streamelements; $('iLp').innerHTML = ICONE.livepix;
 document.querySelectorAll('.apagar').forEach(b => b.onclick = () => {
   const k = b.dataset.k;
-  const pares = { livepix: { livepixId: null, livepixSecret: null }, twitchApp: { twitchClientId: null, twitchClientSecret: null },
+  const pares = { anthropicKey: { anthropicKey: null }, livepix: { livepixId: null, livepixSecret: null }, twitchApp: { twitchClientId: null, twitchClientSecret: null },
     kickApp: { kickClientId: null, kickClientSecret: null } };
   api('config', pares[k] || { [k]: null }).then(() => setTimeout(() => preencher(cfg), 150));
 });
@@ -381,13 +485,15 @@ conectar(ev => {
   if (ev.tipo === 'estado') {
     lista.querySelectorAll('.m').forEach(x => x.remove());
     fixadaId = ev.fixada?.id || null;
-    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); mostrarAtualizacao(ev.atualizacao); rolar(true);
+    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); mostrarAtualizacao(ev.atualizacao); mostrarJarvimp(ev.jarvimp); preencherJarvimpTextos(ev.cfg); rolar(true);
   } else if (ev.tipo === 'msg') adicionar(ev.msg);
   else if (ev.tipo === 'fixar') mostrarFixada(ev.msg);
   else if (ev.tipo === 'status') mostrarStatus(ev.status);
   else if (ev.tipo === 'audiencia') mostrarAudiencia(ev.audiencia);
   else if (ev.tipo === 'atualizacao') mostrarAtualizacao(ev.atualizacao);
-  else if (ev.tipo === 'config') mostrarCfg(ev.cfg);
+  else if (ev.tipo === 'jarvimp-config') mostrarJarvimp(ev.jarvimp);
+  else if (ev.tipo === 'jarvimp-erro') avisar('Jarvimp: ' + ev.erro);
+  else if (ev.tipo === 'config') { mostrarCfg(ev.cfg); preencherJarvimpTextos(ev.cfg); }
   else if (ev.tipo === 'esconder') { const el = document.querySelector(`.m[data-id="${CSS.escape(ev.id)}"]`); if (el) { el.classList.add('saindo'); setTimeout(() => el.remove(), 260); } }
 });
 $('bTirar').onclick = () => api('desafixar');
@@ -547,6 +653,65 @@ $('attVerificar').onclick = async () => {
 };
 $('attAtualizar').onclick = () => api('atualizar');
 $('attPagina').onclick = async () => { const ok = await copiarTexto(ATT?.pagina || 'https://github.com/manoimp/plugin-multichat-manoimp-stream/releases'); avisar(ok ? 'Link da página de versões copiado!' : (ATT?.pagina || '')); };
+
+// ---------------------------------------------------------------- Jarvimp (bot do chat)
+let JV = {};
+function mostrarJarvimp(j) {
+  if (!j) return; JV = j;
+  $('jvAtivo').checked = !!j.ativo;
+  document.querySelectorAll('#jvModo button').forEach(b => b.classList.toggle('on', b.dataset.v === j.modo));
+  $('jvModoDica').innerHTML = j.modo === 'ia'
+    ? 'Responde os comandos e também <b>conversa</b> com a voz do canal (precisa da chave da API abaixo).'
+    : 'Responde se um comando existe e o que ele faz. <b>Sem IA e sem custo.</b>';
+  $('jvIA').hidden = j.modo !== 'ia';
+  $('jvConta').textContent = j.conta ? 'Conectada: ' + (j.conta.nome || j.conta.login) : (j.temApp ? 'Não conectada' : 'Preencha antes o app da Twitch (aba Conexões → Audiência)');
+  $('jvConta').classList.toggle('ok', !!j.conta);
+  $('jvLogin').hidden = !!j.conta; $('jvSair').hidden = !j.conta;
+  $('jvRedirect').textContent = j.redirect || '';
+  $('jvChave').placeholder = j.temChave ? '•••••• salva (deixe vazio para manter)' : 'Chave da API da Anthropic (sk-ant-...)';
+  if (document.activeElement !== $('jvModelo')) $('jvModelo').value = j.modelo;
+  $('jvSE').textContent = j.comandosSEerro ? 'StreamElements: ' + j.comandosSEerro : `StreamElements: ${j.comandosSE} comandos · total que ele conhece: ${j.comandos}`;
+  $('jvGatilho').textContent = j.nome;
+  if (document.activeElement !== $('jvEspera')) { $('jvEspera').value = j.espera; $('jvEspera').nextElementSibling.textContent = j.espera + ' s'; }
+}
+function preencherJarvimpTextos(c) {
+  if (document.activeElement !== $('jvComandos')) $('jvComandos').value = c.jarvimpComandos || '';
+  if (document.activeElement !== $('jvInfo')) $('jvInfo').value = c.jarvimpInfo || '';
+  if (document.activeElement !== $('jvNome')) $('jvNome').value = c.jarvimpNome || '';
+}
+$('jvAtivo').onchange = e => api('config', { jarvimpAtivo: e.target.checked }).then(() => avisar(e.target.checked ? 'Jarvimp ligado! 🔥' : 'Jarvimp desligado.'));
+$('jvModo').onclick = e => { const b = e.target.closest('button'); if (b) api('config', { jarvimpModo: b.dataset.v }); };
+$('jvModelo').onchange = e => api('config', { jarvimpModelo: e.target.value });
+$('jvEspera').oninput = e => { e.target.nextElementSibling.textContent = e.target.value + ' s'; };
+$('jvEspera').onchange = e => api('config', { jarvimpEspera: +e.target.value });
+$('jvLogin').onclick = async () => {
+  const r = await (await api('jarvimp-login')).json();
+  avisar(r.ok ? 'Abrindo o login da Twitch no seu navegador…' : r.erro);
+};
+$('jvSair').onclick = () => api('jarvimp-sair').then(() => avisar('Conta desconectada.'));
+$('jvAtualizarSE').onclick = () => { $('jvSE').textContent = 'StreamElements: lendo…'; api('jarvimp-comandos'); };
+$('jvSalvar').onclick = async () => {
+  await api('config', { jarvimpComandos: $('jvComandos').value, jarvimpInfo: $('jvInfo').value, jarvimpNome: $('jvNome').value.trim() || 'Jarvimp', anthropicKey: $('jvChave').value });
+  $('jvChave').value = ''; avisar('Jarvimp salvo!');
+};
+$('jvTestar').onclick = async () => {
+  const texto = $('jvPergunta').value.trim() || ($('jvPergunta').placeholder);
+  $('jvResp').textContent = 'Pensando…';
+  try { const r = await (await api('jarvimp-testar', { texto })).json(); $('jvResp').textContent = r.resposta || r.erro || '—'; }
+  catch { $('jvResp').textContent = 'Não consegui testar agora.'; }
+};
+$('jvPergunta').onkeydown = e => { if (e.key === 'Enter') $('jvTestar').click(); };
+
+// ---------------------------------------------------------------- Vale um Café? (apoio ao projeto)
+$('bCafe').onclick = () => $('cafe').classList.add('on');
+$('cafeFechar').onclick = () => $('cafe').classList.remove('on');
+$('cafe').onclick = e => { if (e.target.id === 'cafe') $('cafe').classList.remove('on'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('cafe').classList.remove('on'); });
+document.querySelectorAll('[data-abrir]').forEach(b => b.onclick = async () => {
+  const r = await (await api('abrir-link', { url: b.dataset.abrir })).json().catch(() => ({}));
+  avisar(r.ok ? 'Abrindo no seu navegador…' : b.dataset.abrir);
+});
+$('cafePaypal').onclick = async () => { const ok = await copiarTexto('maikonsarroche@gmail.com'); avisar(ok ? 'E-mail do PayPal copiado! Envie pelo app ou site do PayPal (Enviar dinheiro).' : 'PayPal: maikonsarroche@gmail.com'); };
 </script>
 </body>
 </html>

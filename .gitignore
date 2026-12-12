@@ -14,3 +14,6 @@
 
 # perfil temporário do navegador usado para tirar os prints
 /docs/chrome-perfil/
+
+# dependências do servidor (o CI instala com npm ci)
+/servidor/node_modules/
