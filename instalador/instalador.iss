@@ -23,7 +23,9 @@ DefaultDirName={commonappdata}\obs-studio\plugins\plugin-multichat-manoimp
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
-CloseApplications=yes
+CloseApplications=force
+CloseApplicationsFilter=*.exe,*.dll
+RestartApplications=no
 OutputDir=..\installer-out
 OutputBaseFilename=Mano-Imp-Multichat-{#Versao}-Instalador
 Compression=lzma2/ultra
@@ -42,6 +44,9 @@ ptbr.FinishedLabel=Pronto! Abra o OBS e procure:%n%n• Docas → Mano Imp Chat%
 
 [Files]
 Source: "{#Origem}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Run]
+Filename: "{commonpf64}\obs-studio\bin\64bit\obs64.exe"; WorkingDir: "{commonpf64}\obs-studio\bin\64bit"; Description: "Abrir o OBS agora"; Flags: nowait postinstall skipifsilent shellexec; Check: FileExists(ExpandConstant('{commonpf64}\obs-studio\bin\64bit\obs64.exe'))
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"

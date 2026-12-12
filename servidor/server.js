@@ -556,6 +556,54 @@ async function atualizarAudiencia() {
   if (JSON.stringify(audiencia) !== antes) enviar({ tipo: 'audiencia', audiencia });
 }
 
+
+// ---------------------------------------------------------------- ATUALIZAÇÃO (Releases do GitHub)
+// Ao ligar e a cada 6 h, compara a versão instalada com a última Release. "Atualizar agora" baixa o instalador
+// oficial da Release, confere o SHA-256 que o GitHub publica e abre o instalador (o Windows pede permissão;
+// o instalador fecha o OBS, atualiza e abre de novo).
+const REPO = 'manoimp/plugin-multichat-manoimp-stream';
+const VERSAO = (() => { try { return fs.readFileSync(path.join(DIR, 'versao.txt'), 'utf8').trim(); } catch { return 'dev'; } })();
+let atualizacao = { atual: VERSAO, nova: null, notas: '', pagina: `https://github.com/${REPO}/releases`, verificado: null, estado: 'ok', erro: '' };
+const numVersao = v => String(v || '').replace(/^v/i, '').split(/[.-]/).slice(0, 3).map(n => parseInt(n, 10) || 0);
+function maisNova(a, b) { const x = numVersao(a), y = numVersao(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; }
+let releaseInfo = null;
+async function verificarAtualizacao() {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { 'User-Agent': 'mano-imp-multichat', Accept: 'application/vnd.github+json' } });
+    if (r.status === 404) { atualizacao = { ...atualizacao, nova: null, verificado: Date.now(), estado: 'ok', erro: '' }; }
+    else if (!r.ok) throw new Error('GitHub respondeu ' + r.status);
+    else {
+      const j = await r.json();
+      const asset = (j.assets || []).find(a => /instalador.*\.exe$/i.test(a.name)) || (j.assets || []).find(a => /\.exe$/i.test(a.name));
+      releaseInfo = asset ? { url: asset.browser_download_url, nome: asset.name, digest: asset.digest || '', tamanho: asset.size } : null;
+      const tem = VERSAO !== 'dev' && maisNova(j.tag_name, VERSAO) && !!asset;
+      atualizacao = { ...atualizacao, nova: tem ? String(j.tag_name).replace(/^v/i, '') : null, notas: tem ? String(j.body || '').slice(0, 1200) : '',
+        pagina: j.html_url || atualizacao.pagina, verificado: Date.now(), estado: 'ok', erro: '' };
+    }
+  } catch (e) { atualizacao = { ...atualizacao, verificado: Date.now(), erro: e.message }; }
+  enviar({ tipo: 'atualizacao', atualizacao });
+  if (atualizacao.nova) log(`atualização disponível: ${VERSAO} -> ${atualizacao.nova}`);
+}
+async function baixarEInstalar() {
+  if (!atualizacao.nova || !releaseInfo) throw new Error('nenhuma atualização para instalar');
+  const u = new URL(releaseInfo.url);
+  if (u.hostname !== 'github.com' || !u.pathname.startsWith(`/${REPO}/releases/download/`)) throw new Error('endereço do instalador inesperado');
+  atualizacao = { ...atualizacao, estado: 'baixando', erro: '' }; enviar({ tipo: 'atualizacao', atualizacao });
+  const r = await fetch(releaseInfo.url, { headers: { 'User-Agent': 'mano-imp-multichat' } });
+  if (!r.ok) throw new Error('download falhou (' + r.status + ')');
+  const dados = Buffer.from(await r.arrayBuffer());
+  const hash = require('crypto').createHash('sha256').update(dados).digest('hex');
+  if (releaseInfo.digest && releaseInfo.digest.toLowerCase() !== 'sha256:' + hash) throw new Error('o arquivo baixado não confere com o do GitHub (SHA-256)');
+  const pasta = path.join(require('os').tmpdir(), 'mano-imp-multichat-atualizacao');
+  fs.mkdirSync(pasta, { recursive: true });
+  const arq = path.join(pasta, releaseInfo.nome.replace(/[^\w.\-]/g, '_'));
+  fs.writeFileSync(arq, dados);
+  // abre pelo Explorer: o instalador roda fora do OBS (não é derrubado quando o OBS fecha) e o Windows pede a permissão
+  require('child_process').spawn('explorer.exe', [arq], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+  atualizacao = { ...atualizacao, estado: 'instalando' }; enviar({ tipo: 'atualizacao', atualizacao });
+  log('instalador da versão ' + atualizacao.nova + ' aberto: ' + arq);
+}
+
 // ---------------------------------------------------------------- simulação (prévia com exemplos)
 const EXEMPLOS = [
   ['twitch', 'msg', 'LucasPlays', 'Salve Imp! Bora pegar esse chefe hoje', { membro: true }],
@@ -594,7 +642,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   if (p === '/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, cfg: cfgPublica() })}\n\n`);
+    res.write(`data: ${JSON.stringify({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, atualizacao, cfg: cfgPublica() })}\n\n`);
     clientes.add(res);
     const ka = setInterval(() => res.write(': ka\n\n'), 15000);
     req.on('close', () => { clientes.delete(res); clearInterval(ka); });
@@ -607,6 +655,11 @@ const server = http.createServer(async (req, res) => {
     else if (acao === 'desafixar') { fixada = null; enviar({ tipo: 'fixar', msg: null }); }
     else if (acao === 'esconder') esconder(m => m.id === b.id);
     else if (acao === 'simular') simular();
+    else if (acao === 'verificar-atualizacao') { await verificarAtualizacao(); return json(res, { ok: true, atualizacao }); }
+    else if (acao === 'atualizar') {
+      try { await baixarEInstalar(); }
+      catch (e) { atualizacao = { ...atualizacao, estado: 'ok', erro: e.message }; enviar({ tipo: 'atualizacao', atualizacao }); return json(res, { ok: false, erro: e.message }); }
+    }
     else if (acao === 'config') {
       const antes = { ...cfg };
       if (b.visual === null) cfg.visual = { ...VISUAL_PADRAO };                 // restaurar padrão
@@ -647,7 +700,7 @@ server.on('error', e => {
   process.exit(0);
 });
 server.listen(cfg.porta, '127.0.0.1', () => {
-  log(`Mano Imp Multichat rodando`);
+  log(`Mano Imp Multichat ${VERSAO} rodando`);
   log(`  Doca (controle):  http://127.0.0.1:${cfg.porta}/doca`);
   log(`  Overlay (live):   http://127.0.0.1:${cfg.porta}/overlay`);
   if (process.argv.includes('--demo')) {
@@ -659,10 +712,12 @@ server.listen(cfg.porta, '127.0.0.1', () => {
     Object.assign(cfg, { twitch: cfg.twitch || 'manoimp', youtube: cfg.youtube || '@manoimp', kick: cfg.kick || 'mano_imp' });
     for (let i = 0; i < EXEMPLOS.length; i++) simular();
     fixada = msgs.find(m => m.user === 'Rafa Gamer') || null;
+    atualizacao = { ...atualizacao, atual: '1.1.0', nova: '1.2.0', notas: 'Exemplo de notas da versão (modo demonstração).', verificado: Date.now() };
     log('modo demonstração: só mensagens de exemplo');
     return;
   }
   conectarTwitch(); conectarYoutube(); conectarKick();
   conectarStreamlabs(); conectarStreamElements(); conectarLivePix();
   atualizarAudiencia(); setInterval(atualizarAudiencia, 30000);
+  setTimeout(verificarAtualizacao, 4000); setInterval(verificarAtualizacao, 6 * 3600 * 1000);
 });

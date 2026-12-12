@@ -139,6 +139,26 @@
   .ce-previa iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
   .ce-copiar { width: 100%; padding: 8px; }
   .ce-copiar.ok { background: #2fb36d; color: #050403; }
+
+  /* atualização do plugin */
+  .btn-cab { position: relative; }
+  #bAtt .att-ponto { display: none; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--gelo); border: 2px solid var(--verm); }
+  #bAtt.tem { animation: att-pisca 1.1s ease-in-out infinite; }
+  #bAtt.tem .att-ponto { display: block; }
+  #bAtt.girando svg { animation: att-gira .9s linear infinite; }
+  @keyframes att-pisca { 0%, 100% { background: var(--preto); color: var(--gelo); } 50% { background: var(--gelo); color: var(--verm); box-shadow: 0 0 12px var(--gelo); } }
+  @keyframes att-gira { to { transform: rotate(360deg); } }
+  .painel-att { display: none; padding: 12px 10px; border-bottom: 1px solid var(--linha); background: #171517; }
+  .painel-att.ativo { display: block; animation: entra .3s var(--ease); }
+  .att-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .att-cab b { font: 400 22px/1 "League Gothic", sans-serif; letter-spacing: .03em; text-transform: uppercase; }
+  .att-cab button { background: #1c1a1c; color: var(--cinza); width: 26px; height: 26px; font-size: 16px; }
+  .att-versoes { display: flex; gap: 14px; font-size: 12px; color: var(--cinza); margin-bottom: 8px; }
+  .att-versoes b { color: var(--gelo); } #attNovaCx b { color: var(--verm); }
+  .att-notas { white-space: pre-wrap; font-size: 11px; color: var(--gelo); background: #1c1a1c; padding: 8px 10px; max-height: 140px; overflow: auto; margin-bottom: 8px; }
+  .att-notas:empty { display: none; }
+  .att-msg { font-size: 11px; color: var(--cinza); margin-bottom: 8px; } .att-msg:empty { display: none; } .att-msg.erro { color: #ff6b85; }
+  .att-botoes { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
   /* copiar links */
   .copiar-mini { width: 30px; height: 30px; display: grid; place-items: center; background: #262426; color: var(--gelo); flex: none; }
   .copiar-mini:hover { background: var(--verm); color: var(--tp); } .copiar-mini svg { width: 15px; height: 15px; }
@@ -160,8 +180,22 @@
 <header>
   <div class="marca"><b id="marcaNome" hidden></b>MULTICHAT</div>
   <div class="espaco"></div>
+  <button class="btn-cab" id="bAtt" title="Verificar atualização do plugin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg><i class="att-ponto"></i></button>
   <button class="btn-cab" id="bConfig" title="Configurações: conexões e aparência"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
 </header>
+
+<div class="painel-att" id="painelAtt">
+  <div class="att-cab"><b id="attTitulo">Atualização do plugin</b><button id="attFechar" title="Fechar">×</button></div>
+  <div class="att-versoes"><span>Instalada <b id="attAtual">—</b></span><span id="attNovaCx">Nova <b id="attNova">—</b></span></div>
+  <div class="att-notas" id="attNotas"></div>
+  <div class="att-msg" id="attMsg"></div>
+  <div class="att-botoes">
+    <button class="btn verm" id="attAtualizar">Atualizar agora</button>
+    <button class="btn" id="attVerificar">Verificar de novo</button>
+    <button class="btn" id="attPagina">Ver no GitHub</button>
+  </div>
+  <div class="dica">O instalador vem das Releases do GitHub do plugin. O Windows pede permissão, o OBS fecha, atualiza e abre de novo.</div>
+</div>
 
 <div class="painel" id="painel">
   <div class="abas"><button data-aba="abaConexoes" class="on">CONEXÕES</button><button data-aba="abaAparencia">APARÊNCIA</button></div>
@@ -347,17 +381,18 @@ conectar(ev => {
   if (ev.tipo === 'estado') {
     lista.querySelectorAll('.m').forEach(x => x.remove());
     fixadaId = ev.fixada?.id || null;
-    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); rolar(true);
+    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); mostrarAtualizacao(ev.atualizacao); rolar(true);
   } else if (ev.tipo === 'msg') adicionar(ev.msg);
   else if (ev.tipo === 'fixar') mostrarFixada(ev.msg);
   else if (ev.tipo === 'status') mostrarStatus(ev.status);
   else if (ev.tipo === 'audiencia') mostrarAudiencia(ev.audiencia);
+  else if (ev.tipo === 'atualizacao') mostrarAtualizacao(ev.atualizacao);
   else if (ev.tipo === 'config') mostrarCfg(ev.cfg);
   else if (ev.tipo === 'esconder') { const el = document.querySelector(`.m[data-id="${CSS.escape(ev.id)}"]`); if (el) { el.classList.add('saindo'); setTimeout(() => el.remove(), 260); } }
 });
 $('bTirar').onclick = () => api('desafixar');
 $('bSimular').onclick = () => api('simular');
-$('bConfig').onclick = () => { const p = $('painel'); if (!p.classList.contains('ativo')) preencher(cfg); p.classList.toggle('ativo'); };
+$('bConfig').onclick = () => { $('painelAtt').classList.remove('ativo'); const p = $('painel'); if (!p.classList.contains('ativo')) preencher(cfg); p.classList.toggle('ativo'); };
 $('bSalvar').onclick = () => {
   api('config', { twitch: $('cTw').value.trim(), youtube: $('cYt').value.trim(), kick: $('cKk').value.trim(), kickChatroomId: $('cKkId').value.trim(),
     streamlabsToken: $('cSl').value, seJwt: $('cSe').value, livepixId: $('cLpId').value, livepixSecret: $('cLpSec').value,
@@ -483,6 +518,38 @@ $('ceModos').onclick = e => {
 // a prévia só carrega quando a engrenagem abre (nada fica rodando à toa)
 $('bConfig').addEventListener('click', () => setTimeout(() => { if ($('painel').classList.contains('ativo')) ceAtualizar(!$('cePrevia').src); }, 50));
 ceAtualizar(false);
+
+// ---------------------------------------------------------------- atualização do plugin
+let ATT = null, attAvisado = false;
+function mostrarAtualizacao(a) {
+  if (!a) return;
+  ATT = a;
+  const tem = !!a.nova;
+  $('bAtt').classList.toggle('tem', tem);
+  $('bAtt').classList.toggle('girando', a.estado === 'baixando');
+  $('bAtt').title = tem ? `Atualização disponível: versão ${a.nova} (clique para ver)` : 'Verificar atualização do plugin';
+  $('attTitulo').textContent = tem ? 'Atualização disponível!' : 'Plugin atualizado';
+  $('attAtual').textContent = a.atual; $('attNova').textContent = a.nova || '—';
+  $('attNovaCx').hidden = !tem; $('attAtualizar').hidden = !tem;
+  $('attNotas').textContent = tem ? (a.notas || '') : '';
+  const msg = $('attMsg');
+  msg.classList.toggle('erro', !!a.erro);
+  msg.textContent = a.erro ? 'Não deu: ' + a.erro
+    : a.estado === 'baixando' ? 'Baixando o instalador do GitHub…'
+    : a.estado === 'instalando' ? 'Instalador aberto! Aceite a permissão do Windows; o OBS fecha, atualiza e abre de novo.'
+    : tem ? '' : (a.atual === 'dev' ? 'Versão de desenvolvimento (sem verificação).' : 'Você já está na versão mais nova.');
+  $('attAtualizar').disabled = a.estado === 'baixando' || a.estado === 'instalando';
+  if (tem && !attAvisado) { attAvisado = true; avisar(`Atualização disponível: versão ${a.nova}. Clique no ícone piscando no topo.`); }
+}
+$('bAtt').onclick = () => { $('painelAtt').classList.toggle('ativo'); $('painel').classList.remove('ativo'); };
+$('attFechar').onclick = () => $('painelAtt').classList.remove('ativo');
+$('attVerificar').onclick = async () => {
+  $('bAtt').classList.add('girando'); $('attMsg').classList.remove('erro'); $('attMsg').textContent = 'Verificando no GitHub…';
+  try { const r = await (await api('verificar-atualizacao')).json(); mostrarAtualizacao(r.atualizacao); } catch {}
+  $('bAtt').classList.remove('girando');
+};
+$('attAtualizar').onclick = () => api('atualizar');
+$('attPagina').onclick = async () => { const ok = await copiarTexto(ATT?.pagina || 'https://github.com/manoimp/plugin-multichat-manoimp-stream/releases'); avisar(ok ? 'Link da página de versões copiado!' : (ATT?.pagina || '')); };
 </script>
 </body>
 </html>

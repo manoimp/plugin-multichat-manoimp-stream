@@ -39,6 +39,7 @@ jobs:
           New-Item -ItemType Directory -Force data/servidor | Out-Null
           Copy-Item (Get-ChildItem node-tmp -Recurse -Filter node.exe | Select-Object -First 1).FullName data/servidor/node.exe
           Copy-Item servidor/server.js data/servidor/
+          Set-Content -Path data/servidor/versao.txt -Value '${{ steps.versao.outputs.versao }}' -NoNewline -Encoding ascii
           Copy-Item servidor/public data/servidor/public -Recurse
           Copy-Item (Get-ChildItem node-tmp -Recurse -Filter LICENSE | Select-Object -First 1).FullName data/servidor/NODE-LICENSE.txt
           Write-Host "Node: $zip"
@@ -74,7 +75,9 @@ jobs:
           name: Mano Imp Multichat ${{ steps.versao.outputs.versao }}
           files: installer-out/*.exe
           body: |
-            **Mano Imp Multichat** — plugin do OBS Studio (Windows, OBS 30 ou mais novo).
+            **Mano Imp Multichat ${{ steps.versao.outputs.versao }}** — plugin do OBS Studio (Windows, OBS 30 ou mais novo).
+
+            Já tem o plugin? A doca avisa (ícone de atualizar piscando) e atualiza sozinha: clique no ícone → Atualizar agora.
 
             Baixe o `Mano-Imp-Multichat-...-Instalador.exe`, feche o OBS e instale.
             Depois abra o OBS: **Docas → Mano Imp Chat** e **Fontes → + → Mano Imp Chat (overlay)**.

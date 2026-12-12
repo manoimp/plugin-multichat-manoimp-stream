@@ -131,6 +131,12 @@ Os tokens ficam em `%APPDATA%\obs-studio\plugin_config\plugin-multichat-manoimp\
 
 > A leitura da Kick usa a conexão que o próprio site da Kick usa. Se a Kick mudar isso, a bolinha dela na doca avisa, e basta uma atualização do plugin.
 
+## Atualizações
+
+Toda vez que o OBS abre (e a cada 6 horas), o plugin confere se há uma versão nova nas [Releases](https://github.com/manoimp/plugin-multichat-manoimp-stream/releases). Se houver, o **ícone de atualizar no topo da doca pisca**. Clique nele para ver as novidades e em **Atualizar agora**. O plugin baixa o instalador da Release, confere o SHA-256 publicado pelo GitHub e abre o instalador. O Windows pede permissão, o OBS fecha, o plugin é atualizado e, no final, o instalador oferece abrir o OBS de novo.
+
+**Publicar uma versão nova:** aumente `version` no `buildspec.json`, faça o commit e crie a tag com o mesmo número (`git tag v1.2.0 && git push origin v1.2.0`). O GitHub Actions compila e publica a Release com o instalador.
+
 ## Desenvolvimento
 
 ```
