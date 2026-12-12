@@ -6,7 +6,6 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
 
 const DIR = __dirname;
 // dentro do OBS o plugin passa --dados <pasta> (config do plugin no AppData); rodando à mão, fica nesta pasta
@@ -15,7 +14,7 @@ const DADOS = iDados > 0 && process.argv[iDados + 1] ? process.argv[iDados + 1] 
 try { fs.mkdirSync(DADOS, { recursive: true }); } catch {}
 const CFG_FILE = path.join(DADOS, 'config.json');
 const PADRAO = { porta: 8815, twitch: 'manoimp', youtube: '@manoimp', kick: 'mano_imp', kickChatroomId: '',
-  lerTudo: false, lerAlertas: true, maxChat: 12,
+  maxChat: 12,
   // doações (segredos: ficam só neste PC, nunca vão para a doca nem para o overlay)
   streamlabsToken: '', seJwt: '', livepixId: '', livepixSecret: '' };
 const SEGREDOS = ['streamlabsToken', 'seJwt', 'livepixId', 'livepixSecret'];
@@ -44,15 +43,23 @@ function enviar(ev) {
 }
 function setStatus(plat, s) { if (status[plat] !== s) { status[plat] = s; enviar({ tipo: 'status', status }); } }
 
+// menção ao canal: @ de qualquer canal configurado (Twitch, YouTube, Kick), com ou sem _ . - (ex.: @mano_imp = @manoimp)
+const normaliza = t => String(t || '').toLowerCase().replace(/^@/, '').replace(/^.*\.com\//, '').replace(/[^a-z0-9]/g, '');
+function mencionaCanal(texto) {
+  const meus = new Set([cfg.twitch, cfg.youtube, cfg.kick, ...(cfg.mencoesExtras || [])].map(normaliza).filter(Boolean));
+  for (const m of String(texto || '').matchAll(/@([\p{L}\p{N}_.\-]+)/gu)) if (meus.has(normaliza(m[1]))) return true;
+  return false;
+}
+
 let seq = 0;
 function novaMsg(m) {
   m.id = m.id || `${m.plat}-${Date.now()}-${++seq}`;
   m.ts = Date.now();
   m.texto = m.texto ?? m.partes.filter(p => p.t === 'texto').map(p => p.v).join('').trim();
+  if (m.tipo === 'msg' && mencionaCanal(m.texto)) m.mencao = true;
   msgs.push(m);
   if (msgs.length > 300) msgs.shift();
   enviar({ tipo: 'msg', msg: m });
-  if ((m.tipo === 'alerta' && cfg.lerAlertas) || (m.tipo === 'msg' && cfg.lerTudo)) falar(m);
 }
 function esconder(pred) {
   for (const m of msgs) if (!m.oculta && pred(m)) {
@@ -61,24 +68,6 @@ function esconder(pred) {
   }
 }
 
-// ---------------------------------------------------------------- voz (vozes do Windows, sai no áudio do PC)
-let voz = null;
-function processoVoz() {
-  if (voz && !voz.killed) return voz;
-  const ps = `[Console]::InputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech;
-$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;
-$v=$s.GetInstalledVoices()|?{$_.VoiceInfo.Culture.Name -eq 'pt-BR'}|select -First 1; if($v){$s.SelectVoice($v.VoiceInfo.Name)}
-$s.Rate=1; while(($l=[Console]::In.ReadLine()) -ne $null){ if($l.Trim()){ $s.Speak($l) } }`;
-  voz = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
-  voz.on('exit', () => { voz = null; });
-  return voz;
-}
-function falar(m) {
-  const pre = m.tipo === 'alerta' ? '' : `${m.user} disse: `;
-  const t = (pre + (m.tipo === 'alerta' ? m.titulo + '. ' + (m.texto || '') : m.texto)).replace(/[\r\n]+/g, ' ').slice(0, 300);
-  if (t.trim()) processoVoz().stdin.write(t + '\n');
-}
-function calarVoz() { if (voz) { voz.kill(); voz = null; } }
 
 // ---------------------------------------------------------------- TWITCH (chat IRC por WebSocket, leitura sem login)
 const twitch = { ws: null, tent: 0, timer: null };
@@ -473,6 +462,8 @@ const EXEMPLOS = [
   ['livepix', 'doacao', 'Juliana', 'R$ 15,00', {}, '', 'Pix pro café do Imp ☕'],
   ['streamlabs', 'doacao', 'GuiFPS', 'R$ 50,00', {}, '', 'Faz a build de novo amanhã!'],
   ['streamelements', 'doacao', 'darkmage', 'R$ 10,00', {}, '', ''],
+  ['twitch', 'msg', 'NightOwl', '@mano_imp bora uma partida depois da live?', { membro: true }],
+  ['youtube', 'msg', 'Bia Santos', '@manoimp ficou brabo demais esse overlay!', {}],
 ];
 let ex = 0;
 function simular() {
@@ -506,8 +497,6 @@ const server = http.createServer(async (req, res) => {
     if (acao === 'fixar') { fixada = msgs.find(m => m.id === b.id) || null; enviar({ tipo: 'fixar', msg: fixada }); }
     else if (acao === 'desafixar') { fixada = null; enviar({ tipo: 'fixar', msg: null }); }
     else if (acao === 'esconder') esconder(m => m.id === b.id);
-    else if (acao === 'ler') { const m = msgs.find(x => x.id === b.id); if (m) falar(m); }
-    else if (acao === 'calar') calarVoz();
     else if (acao === 'simular') simular();
     else if (acao === 'config') {
       const antes = { ...cfg };

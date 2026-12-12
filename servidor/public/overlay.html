@@ -13,8 +13,12 @@
   html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
   body.fundo { background: radial-gradient(circle at 30% 40%, #3a2b2f, #0d0b0c 70%); }
 
+  /* ---------- palco 1920x1080 que se ajusta ao tamanho da fonte (nada sobrepõe em outro tamanho) */
+  #palco { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  body.so-chat #palco, body.so-fixada #palco { width: 100%; height: 100%; transform: none !important; }
+
   /* ---------- coluna do chat */
-  #chat { position: absolute; right: 40px; bottom: 60px; width: 520px; height: 900px;
+  #chat { position: absolute; right: 16px; bottom: 60px; width: 568px; height: 900px; padding: 0 24px;
     display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; overflow: hidden;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 90px); mask-image: linear-gradient(to bottom, transparent 0, #000 90px); }
   body.so-chat #chat { inset: 0; width: auto; height: auto; padding: 6px 4px; }
@@ -31,6 +35,26 @@
     max-width: 100%; overflow-wrap: anywhere; }
   .m .emote { height: 30px; vertical-align: middle; margin: -4px 1px 0; }
   .m.saindo { animation: sai .35s ease-in forwards; }
+  /* menção ao canal (@mano_imp): balão vermelho com borda de neon que acende */
+  .m.mencao .meta { background: var(--preto); }
+  .m.mencao .nome { color: var(--gelo); }
+  .m .tag.marcou { background: var(--verm); color: var(--preto); }
+  .m.mencao .msg { position: relative; background: var(--verm); color: var(--preto); font-weight: 700;
+    outline: 2px solid #ff8aa3; outline-offset: 0;
+    animation: neon-acende 1.1s steps(1, end) both, neon-respira 2.6s 1.1s ease-in-out infinite; }
+  @keyframes neon-acende {
+    0%   { box-shadow: none; outline-color: #5a1524; }
+    12%  { box-shadow: 0 0 10px #ff0037, 0 0 26px rgba(255,0,55,.7); outline-color: #ff8aa3; }
+    20%  { box-shadow: none; outline-color: #5a1524; }
+    34%  { box-shadow: 0 0 10px #ff0037, 0 0 26px rgba(255,0,55,.7); outline-color: #ff8aa3; }
+    42%  { box-shadow: none; outline-color: #5a1524; }
+    60%, 100% { box-shadow: 0 0 0 1px #ff0037, 0 0 12px #ff0037, 0 0 30px rgba(255,0,55,.75), 0 0 56px rgba(255,0,55,.35); outline-color: #ffb3c3; }
+  }
+  @keyframes neon-respira {
+    0%, 100% { box-shadow: 0 0 0 1px #ff0037, 0 0 12px #ff0037, 0 0 30px rgba(255,0,55,.75), 0 0 56px rgba(255,0,55,.35); }
+    50%      { box-shadow: 0 0 0 1px #ff0037, 0 0 8px #ff0037, 0 0 20px rgba(255,0,55,.55), 0 0 40px rgba(255,0,55,.22); }
+  }
+
 
   /* alerta dentro do chat: bloco branco, faixa vermelha (Kick: verde) */
   .m.alerta { flex-direction: row; align-items: stretch; gap: 0; width: 100%; background: var(--gelo); }
@@ -78,12 +102,21 @@
 </style>
 </head>
 <body>
+<div id="palco">
 <div id="chat"></div>
 <div id="fixada"></div>
+</div>
 <script src="/comum.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
 if (q.get('so')) document.body.classList.add('so-' + q.get('so'));
+const palco = document.getElementById('palco');
+function ajustarPalco() {
+  if (q.get('so')) return;
+  const e = Math.min(innerWidth / 1920, innerHeight / 1080);
+  palco.style.transform = `translate(${(innerWidth - 1920 * e) / 2}px, ${(innerHeight - 1080 * e) / 2}px) scale(${e})`;
+}
+addEventListener('resize', ajustarPalco); ajustarPalco();
 if (q.get('fundo')) document.body.classList.add('fundo');
 const SUMIR = Number(q.get('sumir') || 0) * 1000;
 const chat = document.getElementById('chat'), fixada = document.getElementById('fixada');
@@ -99,8 +132,9 @@ function item(m) {
     d.innerHTML = `<div class="faixa">${ICONE[m.plat]}</div><div class="info"><div class="rot">${rot}</div>
       <div class="tit">${tit}</div>${m.partes?.length ? `<div class="extra">${htmlPartes(m.partes)}</div>` : ''}</div>`;
   } else {
-    d.className = 'm' + (m.papel?.membro ? ' membro' : '');
-    const tag = m.papel?.dono ? '<span class="tag">DONO</span>' : m.papel?.mod ? '<span class="tag">MOD</span>' : '';
+    d.className = 'm' + (m.papel?.membro ? ' membro' : '') + (m.mencao ? ' mencao' : '');
+    const tag = (m.mencao ? '<span class="tag marcou">@ MARCOU O IMP</span>' : '') +
+      (m.papel?.dono ? '<span class="tag">DONO</span>' : m.papel?.mod ? '<span class="tag">MOD</span>' : '');
     d.innerHTML = `<div class="meta">${ICONE[m.plat]}<span class="nome">${esc(m.user)}</span>${tag}</div><div class="msg">${htmlPartes(m.partes)}</div>`;
   }
   return d;

@@ -5,7 +5,7 @@ Desenvolvido pelo Impstudio através de codificação de IA.
 Junta o chat da Twitch, do YouTube e da Kick (e as doações do Streamlabs, StreamElements e LivePix)
 num lugar só. O plugin:
   1. liga o servidor do multichat (data/servidor) junto com o OBS e desliga quando o OBS fecha;
-  2. cria a doca "Mano Imp Chat" (controle: fixar, ler em voz alta, esconder);
+  2. cria a doca "Mano Imp Chat" (controle: fixar e esconder mensagens);
   3. registra a fonte "Mano Imp Chat (overlay)" (chat, mensagem fixada e alertas na live);
   4. adiciona o menu Ferramentas → Mano Imp Multichat.
 

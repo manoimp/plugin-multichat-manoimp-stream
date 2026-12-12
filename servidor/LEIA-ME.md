@@ -12,11 +12,11 @@ Dê dois cliques em `Iniciar Multichat.bat` (precisa do Node instalado). Deixe a
    - só o chat: `http://127.0.0.1:8815/overlay?so=chat` (fonte do tamanho da coluna, ex. 520×900)
    - só a mensagem fixada: `http://127.0.0.1:8815/overlay?so=fixada` (ex. 840×500)
    - `&sumir=40` faz cada mensagem sumir depois de 40 s
-3. A voz sai pelo áudio do PC (vozes do Windows em PT-BR); o OBS pega pelo Áudio da Área de Trabalho.
 
 ## Na doca
-- Passe o mouse numa mensagem: **fixar** na live, **ler** em voz alta, **esconder** da live.
-- **TIRAR** remove a fixada. **Ler todas** / **Ler alertas** ligam a voz automática. **+ Exemplo** manda mensagens de teste.
+- Passe o mouse numa mensagem: **fixar** na live ou **esconder** da live.
+- Quem marca o canal (`@mano_imp`, `@manoimp`...) aparece em vermelho com borda de neon, na doca e na live.
+- **TIRAR** remove a fixada. **+ Exemplo** manda mensagens de teste.
 - Engrenagem: troca os canais (deixe em branco para desligar uma plataforma).
 
 ## Estado de cada plataforma (12/12/2026)

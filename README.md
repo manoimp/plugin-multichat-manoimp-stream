@@ -1,6 +1,6 @@
 # Mano Imp Multichat · plugin do OBS Studio
 
-Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamlabs**, do **StreamElements** e do **LivePix**, tudo num lugar só dentro do OBS. O plugin mostra alertas no chat, lê as mensagens em voz alta e fixa uma mensagem em destaque na live.
+Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamlabs**, do **StreamElements** e do **LivePix**, tudo num lugar só dentro do OBS. O plugin mostra alertas no chat, destaca quem marca o canal e fixa uma mensagem em destaque na live.
 
 > _Desenvolvido pelo Impstudio através de codificação de IA._
 
@@ -12,7 +12,7 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 - **Um chat só** para Twitch, YouTube e Kick, com o ícone da plataforma, as etiquetas MEMBRO, MOD e DONO, e os emotes de cada site.
 - **Alertas no meio do chat**: novo membro, sub presenteado, raid, bits, Super Chat, Kicks e doações, cada um com o valor e a mensagem.
 - **Fixar mensagem**: um clique na doca e ela aparece grande na live, com animação. **TIRAR** remove.
-- **Ler em voz alta**: lê uma mensagem com um clique, ou tudo sozinho, com as vozes do Windows em PT-BR.
+- **Menções em destaque**: quem marca o canal (`@mano_imp`, `@manoimp` ou o @ de qualquer canal configurado) aparece em vermelho, com uma borda de neon acesa, no chat da live e na doca.
 - **Esconder**: tira uma mensagem da live na hora. Mensagens apagadas pelos moderadores também somem.
 - **Doações** do Streamlabs, do StreamElements e do LivePix, sem alerta repetido: subs e bits vêm só das plataformas.
 
@@ -20,8 +20,8 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 
 | Doca de controle | Ações em cada mensagem | Configuração |
 |---|---|---|
-| ![Doca](docs/prints/doca.png) | ![Botões fixar, ler e esconder](docs/prints/doca-acoes.png) | ![Canais e tokens](docs/prints/doca-config.png) |
-| Status das 6 conexões, mensagem fixada no topo e o chat junto | Passe o mouse: **fixar**, **ler** em voz alta, **esconder** | Canais e tokens, com o caminho de onde pegar cada um |
+| ![Doca](docs/prints/doca.png) | ![Botões fixar e esconder](docs/prints/doca-acoes.png) | ![Canais e tokens](docs/prints/doca-config.png) |
+| Status das 6 conexões, mensagem fixada no topo e o chat junto | Passe o mouse: **fixar** na live ou **esconder** | Canais e tokens, com o caminho de onde pegar cada um |
 
 ## Como funciona
 
@@ -40,8 +40,7 @@ flowchart LR
   TW & YT & KK & SL & SE & LP --> S[Servidor do Multichat<br/>no seu PC · porta 8815]
   S -- tempo real --> D[Doca<br/>Mano Imp Chat]
   S -- tempo real --> O[Fonte<br/>Mano Imp Chat overlay]
-  D -- fixar · ler · esconder --> S
-  S -- voz --> V[Áudio do PC<br/>vozes do Windows]
+  D -- fixar · esconder --> S
 ```
 
 1. O plugin liga o **servidor do multichat** junto com o OBS. O servidor fica só no seu PC e desliga quando o OBS fecha, mesmo se o OBS travar.
@@ -85,7 +84,7 @@ Os tokens ficam em `%APPDATA%\obs-studio\plugin_config\plugin-multichat-manoimp\
 
 ```
 servidor/          servidor (Node, sem dependências) + doca e overlay em HTML
-  server.js        conectores, voz e API local
+  server.js        conectores, menções e API local
   public/          doca.html, overlay.html, comum.js e fontes embutidas
 src/               plugin em C++ (liga o servidor, cria a doca, registra a fonte e o menu)
 instalador/        instalador (Inno Setup)

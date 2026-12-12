@@ -54,6 +54,12 @@
   .m:hover .acoes { opacity: 1; transform: none; }
   .acoes button { width: 26px; height: 26px; display: grid; place-items: center; background: var(--gelo); color: var(--preto); }
   .acoes button:hover { background: var(--verm); } .acoes svg { width: 14px; height: 14px; }
+  .m.mencao { margin: 3px 10px; padding: 7px 10px; background: #2b0d15; border-left-color: var(--verm);
+    box-shadow: inset 0 0 0 1px rgba(255,92,127,.85), 0 0 10px rgba(255,0,55,.55), 0 0 22px rgba(255,0,55,.25);
+    animation: entra .35s var(--ease), neon-doca 2.6s .4s ease-in-out infinite; }
+  .m.mencao .acoes { background: linear-gradient(90deg, transparent, #2b0d15 24px); }
+  .m .tag.marcou { background: var(--verm); color: var(--preto); }
+  @keyframes neon-doca { 50% { box-shadow: inset 0 0 0 1px rgba(255,92,127,.6), 0 0 6px rgba(255,0,55,.35), 0 0 14px rgba(255,0,55,.15); } }
   .m.alerta { background: var(--gelo); color: var(--preto); margin: 4px 10px; padding: 7px 10px; border-left: 4px solid var(--verm); }
   .m.alerta.kick { border-left-color: var(--kick); }
   .m.alerta .acoes { background: linear-gradient(90deg, transparent, var(--gelo) 24px); }
@@ -65,10 +71,6 @@
   .pausa.ativa { display: block; }
 
   footer { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--linha); flex-wrap: wrap; }
-  .chave { display: flex; align-items: center; gap: 6px; background: #1c1a1c; color: var(--gelo); padding: 6px 9px; font-size: 11px; font-weight: 600; }
-  .chave i { width: 24px; height: 13px; border-radius: 7px; background: #3a373a; position: relative; transition: .2s; }
-  .chave i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--gelo); transition: .2s var(--ease); }
-  .chave.on i { background: var(--verm); } .chave.on i::after { left: 13px; }
   .btn { background: #1c1a1c; color: var(--gelo); padding: 6px 9px; font-size: 11px; font-weight: 600; }
   .btn:hover { background: #2a272a; }
   .btn.verm { background: var(--verm); color: var(--preto); }
@@ -130,9 +132,6 @@
 <div id="lista"><button class="pausa" id="pausa">↓ Mensagens novas</button></div>
 
 <footer>
-  <button class="chave" id="kTudo"><i></i>Ler todas</button>
-  <button class="chave" id="kAlertas"><i></i>Ler alertas</button>
-  <button class="btn" id="bCalar">Parar voz</button>
   <button class="btn" id="bSimular" title="Manda uma mensagem de exemplo (para testar o visual)">+ Exemplo</button>
 </footer>
 
@@ -141,7 +140,6 @@
 const $ = id => document.getElementById(id);
 const lista = $('lista'), pausa = $('pausa');
 const IC_FIXAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3 21 8l-3 1-4 4 .5 4.5-1.5 1.5-4-4-5 5-1-1 5-5-4-4L5.5 9.5 10 10l4-4 1-3Z"/></svg>';
-const IC_LER = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z"/></svg>';
 const IC_X = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3 1.4 1.4Z"/></svg>';
 let cfg = {}, fixadaId = null;
 $('iTw').innerHTML = ICONE.twitch; $('iYt').innerHTML = ICONE.youtube; $('iKk').innerHTML = ICONE.kick;
@@ -159,14 +157,14 @@ function tags(p) {
 }
 function linha(m) {
   const d = document.createElement('div');
-  d.className = 'm' + (m.tipo === 'alerta' ? ' alerta ' + m.plat : '') + (m.id === fixadaId ? ' e-fixada' : '');
+  d.className = 'm' + (m.tipo === 'alerta' ? ' alerta ' + m.plat : '') + (m.mencao ? ' mencao' : '') + (m.id === fixadaId ? ' e-fixada' : '');
   d.dataset.id = m.id;
-  const acoes = `<div class="acoes"><button data-a="fixar" title="Fixar na live">${IC_FIXAR}</button><button data-a="ler" title="Ler em voz alta">${IC_LER}</button><button data-a="esconder" title="Esconder da live">${IC_X}</button></div>`;
+  const acoes = `<div class="acoes"><button data-a="fixar" title="Fixar na live">${IC_FIXAR}</button><button data-a="esconder" title="Esconder da live">${IC_X}</button></div>`;
   if (m.tipo === 'alerta') {
     d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo"><span class="rot">${ROTULO_ALERTA[m.alerta] || 'ALERTA'}</span><span class="tit">${esc(m.titulo)}</span>${m.partes?.length ? '<div>' + htmlPartes(m.partes) + '</div>' : ''}</div>` + acoes;
   } else {
     const cor = m.cor ? ` style="color:${esc(m.cor)}"` : '';
-    d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo">${tags(m.papel)}<span class="nome"${cor}>${esc(m.user)}</span>${htmlPartes(m.partes)}</div>` + acoes;
+    d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo">${m.mencao ? '<span class="tag marcou">@ VOCÊ</span>' : ''}${tags(m.papel)}<span class="nome"${cor}>${esc(m.user)}</span>${htmlPartes(m.partes)}</div>` + acoes;
   }
   return d;
 }
@@ -207,7 +205,6 @@ function preencher(c) {
 }
 function mostrarCfg(c) {
   cfg = c;
-  $('kTudo').classList.toggle('on', !!c.lerTudo); $('kAlertas').classList.toggle('on', !!c.lerAlertas);
   if (!$('painel').classList.contains('ativo')) preencher(c);
 }
 $('iSl').innerHTML = ICONE.streamlabs; $('iSe').innerHTML = ICONE.streamelements; $('iLp').innerHTML = ICONE.livepix;
@@ -227,10 +224,7 @@ conectar(ev => {
   else if (ev.tipo === 'esconder') { const el = document.querySelector(`.m[data-id="${CSS.escape(ev.id)}"]`); if (el) { el.classList.add('saindo'); setTimeout(() => el.remove(), 260); } }
 });
 $('bTirar').onclick = () => api('desafixar');
-$('bCalar').onclick = () => api('calar');
 $('bSimular').onclick = () => api('simular');
-$('kTudo').onclick = () => api('config', { lerTudo: !cfg.lerTudo });
-$('kAlertas').onclick = () => api('config', { lerAlertas: !cfg.lerAlertas });
 $('bConfig').onclick = () => { const p = $('painel'); if (!p.classList.contains('ativo')) preencher(cfg); p.classList.toggle('ativo'); };
 $('bSalvar').onclick = () => {
   api('config', { twitch: $('cTw').value.trim(), youtube: $('cYt').value.trim(), kick: $('cKk').value.trim(), kickChatroomId: $('cKkId').value.trim(),
