@@ -3,12 +3,13 @@
 //
 // Quando alguém escreve "Jarvimp" no chat da Twitch, ele responde em cima da mensagem da pessoa:
 //  · comandos: diz se o comando existe (StreamElements, lido pela API, + a lista colada à mão, ex. Streamlabs)
-//  · modo "Só o bot": respostas prontas, sem IA e sem custo
+//  · modo "Só o bot": bate-papo com respostas engraçadinhas sorteadas (papo.js) + as que a pessoa criar, sem IA e sem custo
 //  · modo "Bot + IA": conversa com a voz do canal pelo Claude (SDK oficial da Anthropic, chave do próprio usuário)
 // Ele escreve com a conta da Twitch que o próprio usuário conectar (login oficial da Twitch, permissão user:write:chat).
 // Não lê nada pessoal de ninguém: só a mensagem que o chamou.
 'use strict';
 const crypto = require('crypto');
+const papo = require('./papo')();
 
 module.exports = function criarJarvimp(ctx) {
   const { cfg, salvarCfg, enviar, novaMsg, log, porta } = ctx;
@@ -35,7 +36,7 @@ module.exports = function criarJarvimp(ctx) {
       modelo: MODELOS.includes(cfg.jarvimpModelo) ? cfg.jarvimpModelo : MODELOS[0],
       conta: cfg.jarvimpConta || null, temApp: !!(cfg.twitchClientId && cfg.twitchClientSecret), temChave: !!cfg.anthropicKey,
       redirect: REDIRECT, comandos: listaComandos().length, comandosSE: comandosSE.length, comandosSEerro,
-      espera: cfg.jarvimpEspera || 20,
+      espera: cfg.jarvimpEspera || 20, papo: cfg.jarvimpPapo !== false, minhas: papo.lerMinhas(cfg.jarvimpRespostas).length,
     };
   }
   const avisarDoca = () => enviar({ tipo: 'jarvimp-config', jarvimp: publico() });
@@ -85,13 +86,16 @@ module.exports = function criarJarvimp(ctx) {
     if (!u) throw new Error('canal da Twitch não encontrado');
     broadcasterId = u.id; broadcasterDe = canal(); return u.id;
   }
+  const semArroba = t => String(t).replace(/^(@\S+\s+)+/, '');
+  const chaveEco = t => semArroba(t).replace(/\s+/g, ' ').trim();
   async function escreverNoChat(texto, responderA) {
+    if (responderA) texto = semArroba(texto);      // na resposta, a própria Twitch já coloca o @ da pessoa na frente
     const corpo = { broadcaster_id: await idCanal(), sender_id: cfg.jarvimpConta.id, message: texto.slice(0, 500) };
     if (responderA) corpo.reply_parent_message_id = responderA;
+    enviados.set(chaveEco(corpo.message), Date.now());                    // antes de enviar: o eco pode chegar primeiro
     const r = await helix('chat/messages', { method: 'POST', body: JSON.stringify(corpo) });
     const d = (await r.json().catch(() => ({}))).data?.[0];
     if (!r.ok || (d && !d.is_sent)) throw new Error(d?.drop_reason?.message || 'a Twitch não enviou (' + r.status + ')');
-    enviados.set(texto.slice(0, 500), Date.now());
   }
 
   // ------------------------------------------------------------ comandos
@@ -137,12 +141,18 @@ module.exports = function criarJarvimp(ctx) {
     const sugestao = cmds.slice(0, 8).map(c => c.cmd).join(' ');
     return `@${user} o ${alvo} não existe 😅${sugestao ? ' Os comandos do chat são: ' + sugestao : ''}`;
   }
+  const listaNoChat = (user, cmds) => `@${user} os comandos do chat são: ${cmds.slice(0, 12).map(c => c.cmd).join(' ') || '(nenhum cadastrado ainda)'}`;
   function respostaBot(user, texto, cmds) {
-    const t = normal(texto);
+    const t = normal(texto), dados = { user, bot: nomeBot() };
+    if (/\b(comandos?|commands?)\b/.test(t)) return listaNoChat(user, cmds);
+    if (cfg.jarvimpPapo !== false) {
+      const r = papo.assunto(texto, dados);
+      if (r) return `@${user} ${r}`;
+    }
     const palavras = new Set(t.split(/[^a-z0-9]+/).filter(Boolean));
     const porPalavra = cmds.find(c => palavras.has(normal(c.cmd.slice(1))));
     if (porPalavra) return `@${user} acho que você quer o ${porPalavra.cmd}! Manda ele no chat 😉`;
-    if (/coman|command|lista/.test(t)) return `@${user} os comandos do chat são: ${cmds.slice(0, 12).map(c => c.cmd).join(' ') || '(nenhum cadastrado ainda)'}`;
+    if (cfg.jarvimpPapo !== false) return `@${user} ${papo.qualquer(texto, dados)}`;
     return `@${user} oi! Eu sou o ${nomeBot()}, a lanterninha do chat 🔥 Me pergunta de um comando, tipo "${nomeBot()}, tem !discord?"`;
   }
 
@@ -205,7 +215,7 @@ module.exports = function criarJarvimp(ctx) {
   function ecoDoBot(login, texto) {
     const agora = Date.now();
     for (const [t, h] of enviados) if (agora - h > 60000) enviados.delete(t);
-    return cfg.jarvimpConta && login === cfg.jarvimpConta.login && enviados.has(texto);
+    return cfg.jarvimpConta && login === cfg.jarvimpConta.login && enviados.has(chaveEco(texto));
   }
   function tchauDepois(user) {
     clearTimeout(timerTchau);
@@ -230,7 +240,8 @@ module.exports = function criarJarvimp(ctx) {
     const cmds = listaComandos();
     let resposta;
     try {
-      resposta = respostaComando(user, texto, cmds)
+      const minha = papo.minha(texto, cfg.jarvimpRespostas, { user, bot: nomeBot() });      // as da pessoa valem primeiro
+      resposta = respostaComando(user, texto, cmds) || (minha && `@${user} ${minha}`)
         || (cfg.jarvimpModo === 'ia' && cfg.anthropicKey ? await respostaIA(user, login, texto, cmds) : respostaBot(user, texto, cmds));
     } catch (e) {
       log('Jarvimp: erro na IA:', e.message);

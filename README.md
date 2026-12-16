@@ -52,7 +52,7 @@ Quando alguém escreve **"Jarvimp"** no chat da Twitch (ex.: *"Jarvimp, tem !dis
 
 | Modo | O que faz | Custo |
 |---|---|---|
-| **Só o bot** | diz se um comando existe e o que ele faz, sugere o comando certo pela palavra ("cadê o discord?" → `!discord`) e lista os comandos | grátis |
+| **Só o bot** | diz se um comando existe e o que ele faz, sugere o comando certo pela palavra ("cadê o discord?" → `!discord`) e lista os comandos. Também **bate papo** com mais de 150 respostas engraçadinhas sorteadas ("quando vamos dominar o mundo?", "conta uma piada"...) e com as **respostas que você criar** | grátis |
 | **Bot + IA** | tudo do modo bot e também **conversa** com a voz do canal, usando o Claude, da Anthropic | centavos por resposta, pagos na sua conta da Anthropic |
 
 **Na tela:** com a fonte `http://127.0.0.1:8815/jarvimp` (1920×1080, em cima da cena), a lanterninha 3D entra pelo canto **acesa**, pensa, responde num balão e, quando a conversa acaba, **comemora, dá tchau e sai**. No chat, as respostas dele aparecem com o **ícone exclusivo** do Jarvimp.
@@ -67,11 +67,14 @@ Quando alguém escreve **"Jarvimp"** no chat da Twitch (ex.: *"Jarvimp, tem !dis
    - os do **StreamElements** são lidos sozinhos, pelo Token JWT da aba Conexões;
    - os do **Streamlabs** (que não tem API pública de comandos) e outros, cole na caixinha, um por linha: `!discord = link do Discord`.
 4. **Informações do canal** (opcional): horário das lives, setup, regras. O Jarvimp usa isso para responder.
-5. **Modo Bot + IA** (opcional):
+5. **Suas respostas** (opcional), uma por linha, e elas valem antes das prontas. A vírgula separa as palavras que chamam, `|` separa as respostas que ele sorteia e `{user}` vira o nome de quem perguntou:
+   `dominar o mundo, conquistar o mundo = Só depois da live, {user}! | O plano está em 3%`
+   Para ele falar só de comandos, desligue **Respostas engraçadinhas**.
+6. **Modo Bot + IA** (opcional):
    - crie uma chave em **console.anthropic.com** → API Keys e coloque um **limite de gasto** em Billing;
    - escolha o modelo: **Claude Opus 5.5** (padrão), **Sonnet 5.5** ou **Haiku 5.5** (mais barato);
    - se o modelo recusar uma resposta por segurança, a Anthropic tenta outro sozinha (server-side fallback).
-6. **Ligue o Jarvimp** e use **Testar** para ver uma resposta sem escrever no chat.
+7. **Ligue o Jarvimp** e use **Testar** para ver uma resposta sem escrever no chat.
 
 ### Ele não aparece?
 
@@ -200,6 +203,7 @@ servidor/          servidor (Node) + doca e overlays em HTML
   server.js        conectores, menções, audiência, atualização e API local
   x.js             audiência e chat do X (em produção: desligado por LIGADO = false)
   jarvimp.js       o bot do chat (comandos, login da Twitch, IA pelo SDK oficial da Anthropic)
+  papo.js          o repertório de respostas engraçadinhas do Jarvimp
   public/          doca.html, overlay.html, contador.html, jarvimp.html, comum.js, a lanterninha 3D e fontes embutidas
 src/               plugin em C++ (liga o servidor, cria a doca, registra a fonte e o menu)
 instalador/        instalador (Inno Setup)

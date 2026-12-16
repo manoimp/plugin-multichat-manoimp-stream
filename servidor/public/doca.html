@@ -339,6 +339,9 @@
     <div class="campo"><span>Como ele responde</span><div class="segmento" id="jvModo"><button data-v="bot">Só o bot</button><button data-v="ia">Bot + IA</button></div></div>
     <div class="dica" id="jvModoDica"></div>
 
+    <label class="campo jv-liga"><span><b>Respostas engraçadinhas</b></span><input type="checkbox" id="jvPapo"></label>
+    <div class="dica">Ele bate papo com o chat usando um repertório sorteado: piada, dominar o mundo, elogio, zoeira, "quando", "por quê"... <b>Grátis, sem IA.</b></div>
+
     <div class="secao">CONTA DA TWITCH QUE ESCREVE AS RESPOSTAS</div>
     <div class="jv-conta"><span id="jvConta">Não conectada</span><button class="btn verm" id="jvLogin">Conectar conta da Twitch</button><button class="btn" id="jvSair" hidden>Desconectar</button></div>
     <div class="dica">Abre a página oficial de login da Twitch; a senha fica só lá. Usa o app da Twitch da seção <b>Audiência</b> (aba Conexões). No <b>dev.twitch.tv/console</b>, no seu app, adicione em <b>OAuth Redirect URLs</b>: <b id="jvRedirect">http://localhost:8815/auth/twitch</b></div>
@@ -354,6 +357,9 @@
     <div class="jv-se"><span id="jvSE">StreamElements: —</span><button class="btn" id="jvAtualizarSE">Atualizar</button></div>
     <div class="dica">Os do <b>StreamElements</b> vêm sozinhos pelo Token JWT (aba Conexões). Os do <b>Streamlabs</b> e outros: cole abaixo, um por linha.</div>
     <textarea id="jvComandos" rows="5" spellcheck="false" placeholder="!discord = link do Discord do canal&#10;!pc = configuração do PC&#10;!parceiros = cupons dos parceiros"></textarea>
+    <div class="secao">SUAS RESPOSTAS (valem antes das prontas)</div>
+    <div class="dica">Uma por linha: <b>palavras = resposta</b>. Vírgula separa as palavras que chamam, <b>|</b> separa as respostas que ele sorteia, e <b>{user}</b> vira o nome de quem perguntou.</div>
+    <textarea id="jvRespostas" rows="5" spellcheck="false" placeholder="dominar o mundo, conquistar o mundo = Só depois da live, {user}! | O plano está em 3%&#10;cadeira = A cadeira está ouvindo, cuidado"></textarea>
     <div class="secao">INFORMAÇÕES DO CANAL (ele usa para responder)</div>
     <textarea id="jvInfo" rows="5" placeholder="Ex.: Lives de segunda a sexta às 20h. Jogo do momento: Path of Exile 2. Regras do chat: respeito acima de tudo."></textarea>
     <label class="campo"><span>Nome que chama o bot</span><input id="jvNome" maxlength="20" placeholder="Jarvimp"></label>
@@ -362,7 +368,7 @@
     <button class="btn verm" id="jvSalvar">Salvar o Jarvimp</button>
 
     <div class="secao">TESTAR (ele aparece na tela, sem escrever no chat)</div>
-    <div class="jv-teste"><input id="jvPergunta" placeholder="Jarvimp, tem !discord?"><button class="btn" id="jvTestar">Perguntar</button></div>
+    <div class="jv-teste"><input id="jvPergunta" placeholder="Jarvimp, quando vamos dominar o mundo?"><button class="btn" id="jvTestar">Perguntar</button></div>
     <div class="jv-resp" id="jvResp"></div>
   </div>
   <div class="aba" id="abaAparencia">
@@ -707,11 +713,11 @@ function diagnosticoJarvimp(telas) {
 }
 function mostrarJarvimp(j) {
   if (!j) return; JV = j; diagnosticoJarvimp();
-  $('jvAtivo').checked = !!j.ativo;
+  $('jvAtivo').checked = !!j.ativo; $('jvPapo').checked = j.papo !== false;
   document.querySelectorAll('#jvModo button').forEach(b => b.classList.toggle('on', b.dataset.v === j.modo));
   $('jvModoDica').innerHTML = j.modo === 'ia'
     ? 'Responde os comandos e também <b>conversa</b> com a voz do canal (precisa da chave da API abaixo).'
-    : 'Responde se um comando existe e o que ele faz. <b>Sem IA e sem custo.</b>';
+    : 'Responde os comandos e brinca com o chat usando respostas prontas. <b>Sem IA e sem custo.</b>';
   $('jvIA').hidden = j.modo !== 'ia';
   $('jvConta').textContent = j.conta ? 'Conectada: ' + (j.conta.nome || j.conta.login) : (j.temApp ? 'Não conectada' : 'Preencha antes o app da Twitch (aba Conexões → Audiência)');
   $('jvConta').classList.toggle('ok', !!j.conta);
@@ -725,10 +731,12 @@ function mostrarJarvimp(j) {
 }
 function preencherJarvimpTextos(c) {
   if (document.activeElement !== $('jvComandos')) $('jvComandos').value = c.jarvimpComandos || '';
+  if (document.activeElement !== $('jvRespostas')) $('jvRespostas').value = c.jarvimpRespostas || '';
   if (document.activeElement !== $('jvInfo')) $('jvInfo').value = c.jarvimpInfo || '';
   if (document.activeElement !== $('jvNome')) $('jvNome').value = c.jarvimpNome || '';
 }
 $('jvAtivo').onchange = e => api('config', { jarvimpAtivo: e.target.checked }).then(() => avisar(e.target.checked ? 'Jarvimp ligado! 🔥' : 'Jarvimp desligado.'));
+$('jvPapo').onchange = e => api('config', { jarvimpPapo: e.target.checked }).then(() => avisar(e.target.checked ? 'Ele vai brincar com o chat 🔥' : 'Só comandos, sem brincadeira.'));
 $('jvModo').onclick = e => { const b = e.target.closest('button'); if (b) api('config', { jarvimpModo: b.dataset.v }); };
 $('jvModelo').onchange = e => api('config', { jarvimpModelo: e.target.value });
 $('jvEspera').oninput = e => { e.target.nextElementSibling.textContent = e.target.value + ' s'; };
@@ -740,7 +748,7 @@ $('jvLogin').onclick = async () => {
 $('jvSair').onclick = () => api('jarvimp-sair').then(() => avisar('Conta desconectada.'));
 $('jvAtualizarSE').onclick = () => { $('jvSE').textContent = 'StreamElements: lendo…'; api('jarvimp-comandos'); };
 $('jvSalvar').onclick = async () => {
-  await api('config', { jarvimpComandos: $('jvComandos').value, jarvimpInfo: $('jvInfo').value, jarvimpNome: $('jvNome').value.trim() || 'Jarvimp', anthropicKey: $('jvChave').value });
+  await api('config', { jarvimpComandos: $('jvComandos').value, jarvimpRespostas: $('jvRespostas').value, jarvimpInfo: $('jvInfo').value, jarvimpNome: $('jvNome').value.trim() || 'Jarvimp', anthropicKey: $('jvChave').value });
   $('jvChave').value = ''; avisar('Jarvimp salvo!');
 };
 $('jvTestar').onclick = async () => {

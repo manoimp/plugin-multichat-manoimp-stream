@@ -22,7 +22,7 @@ const PADRAO = { porta: 8815, twitch: '', youtube: '', kick: '', kickChatroomId:
   twitchClientId: '', twitchClientSecret: '', kickClientId: '', kickClientSecret: '',
   // Jarvimp (bot do chat): desligado até a pessoa ligar
   jarvimpAtivo: false, jarvimpModo: 'bot', jarvimpNome: 'Jarvimp', jarvimpModelo: 'claude-opus-5-5',
-  jarvimpComandos: '', jarvimpInfo: '', jarvimpEspera: 20,
+  jarvimpComandos: '', jarvimpInfo: '', jarvimpEspera: 20, jarvimpPapo: true, jarvimpRespostas: '',
   anthropicKey: '', twitchUserToken: '', twitchUserRefresh: '',
   // X (Twitter): app de console.x.com
   xClientId: '', xClientSecret: '', xBearer: '', xUserToken: '', xUserRefresh: '' };
