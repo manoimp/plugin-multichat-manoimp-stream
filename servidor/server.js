@@ -23,17 +23,20 @@ const PADRAO = { porta: 8815, twitch: '', youtube: '', kick: '', kickChatroomId:
   // Jarvimp (bot do chat): desligado até a pessoa ligar
   jarvimpAtivo: false, jarvimpModo: 'bot', jarvimpNome: 'Jarvimp', jarvimpModelo: 'claude-opus-5-5',
   jarvimpComandos: '', jarvimpInfo: '', jarvimpEspera: 20,
-  anthropicKey: '', twitchUserToken: '', twitchUserRefresh: '' };
+  anthropicKey: '', twitchUserToken: '', twitchUserRefresh: '',
+  // X (Twitter): app de console.x.com
+  xClientId: '', xClientSecret: '', xBearer: '', xUserToken: '', xUserRefresh: '' };
 const SEGREDOS = ['streamlabsToken', 'seJwt', 'livepixId', 'livepixSecret', 'twitchClientId', 'twitchClientSecret', 'kickClientId', 'kickClientSecret',
-  'anthropicKey', 'twitchUserToken', 'twitchUserRefresh'];
-const SO_SERVIDOR = ['twitchUserToken', 'twitchUserRefresh'];   // nunca vêm da doca (só do login da Twitch)
+  'anthropicKey', 'twitchUserToken', 'twitchUserRefresh', 'xClientId', 'xClientSecret', 'xBearer', 'xUserToken', 'xUserRefresh'];
+const SO_SERVIDOR = ['twitchUserToken', 'twitchUserRefresh', 'xUserToken', 'xUserRefresh'];   // nunca vêm da doca (só do login da Twitch)
 
 // aparência (aba Aparência da doca): o padrão é o visual do Mano Imp; cada pessoa muda como quiser
 const VISUAL_PADRAO = {
   principal: '#FF0037', textoPrincipal: '#050403', balao: '#F2F2F2', textoBalao: '#050403',
   etiqueta: '#050403', textoEtiqueta: '#F2F2F2', neon: '#FF0037',
   fonteTitulo: 'League Gothic', fonteTexto: 'Poppins', maiusculas: true,
-  tamanhoChat: 100, tamanhoFixada: 100, cantos: 0,
+  nickFundo: '#FFE36E', nickTexto: '#050403',          // nome da pessoa: sempre preto no amarelinho (as paletas não mexem)
+  tamanhoChat: 100, tamanhoFixada: 100, tamanhoContador: 100, tamanhoJarvimp: 100, cantos: 0,
   chatLado: 'direita', fixadaPosicao: 'baixo',
   nome: '', textoMencao: '@ MARCOU O CANAL' };
 const FONTES = ['League Gothic', 'Poppins', 'Arial', 'Segoe UI', 'Impact', 'Bahnschrift', 'Verdana', 'Trebuchet MS', 'Georgia', 'Consolas', 'Comic Sans MS'];
@@ -43,12 +46,14 @@ function limparVisual(v) {
   const cor = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : null;
   const num = (n, a, b) => Number.isFinite(+n) ? Math.min(b, Math.max(a, Math.round(+n))) : null;
   const txt = (t, max) => typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, max) : null;
-  for (const k of ['principal', 'textoPrincipal', 'balao', 'textoBalao', 'etiqueta', 'textoEtiqueta', 'neon']) o[k] = cor(v[k]) ?? o[k];
+  for (const k of ['principal', 'textoPrincipal', 'balao', 'textoBalao', 'etiqueta', 'textoEtiqueta', 'neon', 'nickFundo', 'nickTexto']) o[k] = cor(v[k]) ?? o[k];
   if (FONTES.includes(v.fonteTitulo)) o.fonteTitulo = v.fonteTitulo;
   if (FONTES.includes(v.fonteTexto)) o.fonteTexto = v.fonteTexto;
   if (typeof v.maiusculas === 'boolean') o.maiusculas = v.maiusculas;
-  o.tamanhoChat = num(v.tamanhoChat, 60, 160) ?? o.tamanhoChat;
+  o.tamanhoChat = num(v.tamanhoChat, 60, 250) ?? o.tamanhoChat;
   o.tamanhoFixada = num(v.tamanhoFixada, 50, 150) ?? o.tamanhoFixada;
+  o.tamanhoContador = num(v.tamanhoContador, 50, 250) ?? o.tamanhoContador;
+  o.tamanhoJarvimp = num(v.tamanhoJarvimp, 50, 250) ?? o.tamanhoJarvimp;
   o.cantos = num(v.cantos, 0, 28) ?? o.cantos;
   if (['direita', 'esquerda'].includes(v.chatLado)) o.chatLado = v.chatLado;
   if (['baixo', 'cima'].includes(v.fixadaPosicao)) o.fixadaPosicao = v.fixadaPosicao;
@@ -74,13 +79,13 @@ const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
 // ---------------------------------------------------------------- estado + eventos (SSE)
 const msgs = [];            // últimas mensagens (todas as plataformas)
 let fixada = null;          // mensagem fixada no overlay
-const audiencia = { twitch: null, youtube: null, kick: null };   // pessoas assistindo agora (null = sem dado / fora do ar)
-const status = { twitch: 'desligado', youtube: 'desligado', kick: 'desligado', streamlabs: 'desligado', streamelements: 'desligado', livepix: 'desligado' };
+const audiencia = { twitch: null, youtube: null, kick: null, x: null };   // pessoas assistindo agora (null = sem dado / fora do ar)
+const status = { twitch: 'desligado', youtube: 'desligado', kick: 'desligado', streamlabs: 'desligado', streamelements: 'desligado', livepix: 'desligado', x: 'desligado' };
 const clientes = new Set();
 
 function enviar(ev) {
-  const linha = `data: ${JSON.stringify(ev)}\n\n`;
-  for (const res of clientes) res.write(linha);
+  const txt = JSON.stringify(ev);
+  for (const c of clientes) c.manda(txt);
 }
 function setStatus(plat, s) { if (status[plat] !== s) { status[plat] = s; enviar({ tipo: 'status', status }); } }
 
@@ -556,7 +561,7 @@ async function atualizarAudiencia() {
   if (audienciaRodando || process.argv.includes('--demo')) return;
   audienciaRodando = true;
   const antes = JSON.stringify(audiencia);
-  for (const [plat, fn] of [['twitch', audienciaTwitch], ['youtube', audienciaYoutube], ['kick', audienciaKick]]) {
+  for (const [plat, fn] of [['twitch', audienciaTwitch], ['youtube', audienciaYoutube], ['kick', audienciaKick], ['x', () => x.audiencia()]]) {
     try { audiencia[plat] = await fn(); }
     catch (e) { audiencia[plat] = null; log(`audiência ${plat}: ${e.message}`); }
   }
@@ -649,6 +654,7 @@ const EXEMPLOS = [
   ['twitch', 'alerta', 'CanalAmigo', 'CanalAmigo chegou com 87 pessoas!', {}, 'raid'],
   ['livepix', 'doacao', 'Juliana', 'R$ 15,00', {}, '', 'Pix pro café do Imp ☕'],
   ['streamlabs', 'doacao', 'GuiFPS', 'R$ 50,00', {}, '', 'Faz a build de novo amanhã!'],
+  ['x', 'msg', 'Caio Lima', 'Vim pelo X, bora pra live!', {}],
   ['streamelements', 'doacao', 'darkmage', 'R$ 10,00', {}, '', ''],
   ['twitch', 'msg', 'NightOwl', '@mano_imp bora uma partida depois da live?', { membro: true }],
   ['youtube', 'msg', 'Bia Santos', '@manoimp ficou brabo demais esse overlay!', {}],
@@ -671,16 +677,28 @@ const json = (res, o) => { res.writeHead(200, { 'Content-Type': 'application/jso
 // ---------------------------------------------------------------- JARVIMP (bot do chat) — ver jarvimp.js
 let jarvimp = null;
 jarvimp = require('./jarvimp')({ cfg, salvarCfg, enviar, novaMsg, log, porta: cfg.porta });
+const x = require('./x')({ cfg, salvarCfg, enviar, novaMsg, esconder, setStatus, log, porta: cfg.porta });
+// quantas fontes do OBS estão com a tela do Jarvimp aberta (a doca mostra; ajuda a saber por que ele não aparece)
+const telasJarvimp = () => [...clientes].filter(c => c.tela === '/jarvimp').length;
+const avisarTelas = () => enviar({ tipo: 'telas', jarvimp: telasJarvimp() });
+
+const estadoInicial = () => ({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, atualizacao,
+  jarvimp: jarvimp.publico(), telasJarvimp: telasJarvimp(), x: x.publico(), cfg: cfgPublica() });
+// só as telas do próprio plugin falam com o servidor: um site aberto no navegador não lê o chat nem muda as configurações
+const LOCAIS = new Set([`127.0.0.1:${cfg.porta}`, `localhost:${cfg.porta}`]);
+const pedidoLocal = req => LOCAIS.has(req.headers.host) && (!req.headers.origin || LOCAIS.has(req.headers.origin.replace(/^http:\/\//, '')));
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  if (!pedidoLocal(req)) { res.writeHead(403); return res.end(); }
   if (p === '/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, atualizacao, jarvimp: jarvimp.publico(), cfg: cfgPublica() })}\n\n`);
-    clientes.add(res);
+    const c = { manda: txt => res.write(`data: ${txt}\n\n`) };
+    c.manda(JSON.stringify(estadoInicial()));
+    clientes.add(c);
     const ka = setInterval(() => res.write(': ka\n\n'), 15000);
-    req.on('close', () => { clientes.delete(res); clearInterval(ka); });
+    req.on('close', () => { clientes.delete(c); clearInterval(ka); });
     return;
   }
   if (req.method === 'POST' && p.startsWith('/api/')) {
@@ -696,10 +714,15 @@ const server = http.createServer(async (req, res) => {
       require('child_process').spawn('explorer.exe', [`http://localhost:${cfg.porta}/auth/twitch/iniciar`], { detached: true, stdio: 'ignore' }).unref();
     }
     else if (acao === 'jarvimp-sair') jarvimp.desconectar();
+    else if (acao === 'x-login') {
+      if (!cfg.xClientId) return json(res, { ok: false, erro: 'Preencha antes o Client ID do app do X e salve.' });
+      require('child_process').spawn('explorer.exe', [`http://127.0.0.1:${cfg.porta}/auth/x/iniciar`], { detached: true, stdio: 'ignore' }).unref();
+    }
+    else if (acao === 'x-sair') x.desconectar();
     else if (acao === 'abrir-link') {
       // abre no navegador padrão SÓ os endereços do "Vale um Café?" e do projeto (lista fixa)
       const PERMITIDOS = ['https://streamlabs.com/mano_imp1/tip', 'https://www.youtube.com/@manoimp/join', 'https://www.youtube.com/@manoimp?sub_confirmation=1',
-        'https://www.twitch.tv/mano_imp', 'https://github.com/manoimp/plugin-multichat-manoimp-stream', 'https://console.anthropic.com/settings/keys', 'https://dev.twitch.tv/console'];
+        'https://console.x.com', 'https://www.twitch.tv/mano_imp', 'https://github.com/manoimp/plugin-multichat-manoimp-stream', 'https://console.anthropic.com/settings/keys', 'https://dev.twitch.tv/console'];
       if (!PERMITIDOS.includes(b.url)) return json(res, { ok: false });
       require('child_process').spawn('explorer.exe', [b.url], { detached: true, stdio: 'ignore' }).unref();
     }
@@ -732,6 +755,7 @@ const server = http.createServer(async (req, res) => {
       if (antes.livepixId !== cfg.livepixId || antes.livepixSecret !== cfg.livepixSecret) conectarLivePix();
       if (antes.seJwt !== cfg.seJwt) jarvimp.lerComandosSE();
       jarvimp.avisarDoca();
+      if (['xClientId', 'xClientSecret', 'xBearer'].some(k => antes[k] !== cfg[k])) { x.mudouConfig(); atualizarAudiencia(); }
       if (['twitchClientId', 'twitchClientSecret', 'kickClientId', 'kickClientSecret', 'twitch', 'kick'].some(k => antes[k] !== cfg[k])) {
         tokensApp.twitch = null; tokensApp.kick = null; atualizarAudiencia();
       }
@@ -743,17 +767,24 @@ const server = http.createServer(async (req, res) => {
     if (!cfg.twitchClientId) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Preencha o app da Twitch na doca (seção Audiência).'); }
     res.writeHead(302, { Location: jarvimp.urlLogin() }); return res.end();
   }
-  if (p === '/auth/twitch') {
+  if (p === '/auth/x/iniciar') {
+    if (!cfg.xClientId) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Preencha o app do X na doca (aba Conexões).'); }
+    res.writeHead(302, { Location: x.urlLogin() }); return res.end();
+  }
+  if (p === '/auth/twitch' || p === '/auth/x') {
+    const doX = p === '/auth/x';
     const pagina = (titulo, texto) => `<!DOCTYPE html><meta charset="utf-8"><title>${titulo}</title><body style="font:16px Poppins,Segoe UI,sans-serif;background:#121112;color:#f2f2f2;display:grid;place-items:center;height:100vh;margin:0"><div style="max-width:520px;text-align:center"><h1 style="color:#FF0037;font-family:'League Gothic',Impact,sans-serif;font-weight:400;font-size:44px;margin:0 0 10px">${titulo}</h1><p>${texto}</p><p style="color:#8d898d;font-size:12px">Impstudio × MULTICHAT · Desenvolvido pelo Impstudio através de codificação de IA</p></div>`;
     const esc = t => String(t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
     if (url.searchParams.get('error')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(pagina('Login cancelado', 'Nada foi conectado. Pode fechar esta aba.')); }
     try {
-      const nome = await jarvimp.concluirLogin(url.searchParams.get('code'), url.searchParams.get('state'));
+      const nome = await (doX ? x : jarvimp).concluirLogin(url.searchParams.get('code'), url.searchParams.get('state'));
+      if (doX) atualizarAudiencia();
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(pagina('Jarvimp conectado!', `Ele vai responder no chat como <b>${esc(nome)}</b>. Pode fechar esta aba e voltar para o OBS.`));
+      return res.end(doX ? pagina('X conectado!', `Conta <b>${esc(nome)}</b>. A audiência e o chat entram quando a live começar. Pode fechar esta aba e voltar para o OBS.`)
+        : pagina('Jarvimp conectado!', `Ele vai responder no chat como <b>${esc(nome)}</b>. Pode fechar esta aba e voltar para o OBS.`));
     } catch (e) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(pagina('Não deu certo', esc(e.message) + '<br><br>Confira se o endereço de retorno do app da Twitch é exatamente <b>' + esc(jarvimp.REDIRECT) + '</b>.'));
+      return res.end(pagina('Não deu certo', esc(e.message) + '<br><br>Confira se o endereço de retorno do app ' + (doX ? 'do X' : 'da Twitch') + ' é exatamente <b>' + esc((doX ? x : jarvimp).REDIRECT) + '</b>.'));
     }
   }
   const rotas = { '/': '/doca.html', '/doca': '/doca.html', '/overlay': '/overlay.html', '/contador': '/contador.html', '/jarvimp': '/jarvimp.html' };
@@ -766,6 +797,31 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+// Tempo real por WebSocket (/ws). O navegador só abre 6 conexões HTTP por endereço e cada tela prendia uma (EventSource):
+// com doca + 4 chats + Jarvimp, a tela seguinte nem carregava, as fontes não baixavam e os botões da doca travavam.
+// WebSocket não entra nesse limite. Só mandamos texto; do navegador só interessam ping e fechamento.
+function quadroWS(op, dados) {
+  const n = dados.length;
+  const cab = n < 126 ? Buffer.from([0x80 | op, n]) : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255]) : Buffer.alloc(10);
+  if (n >= 65536) { cab[0] = 0x80 | op; cab[1] = 127; cab.writeBigUInt64BE(BigInt(n), 2); }
+  return Buffer.concat([cab, dados]);
+}
+server.on('upgrade', (req, sock) => {
+  const chave = req.headers['sec-websocket-key'];
+  const alvo = new URL(req.url, 'http://x');
+  if (alvo.pathname !== '/ws' || !chave || !pedidoLocal(req)) { sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
+  const aceite = require('crypto').createHash('sha1').update(chave + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${aceite}\r\n\r\n`);
+  sock.setNoDelay(true);
+  const c = { tela: alvo.searchParams.get('tela') || '', manda: txt => sock.write(quadroWS(1, Buffer.from(txt))) };
+  const ping = setInterval(() => sock.write(quadroWS(9, Buffer.alloc(0))), 20000);
+  const fim = () => { clearInterval(ping); if (clientes.delete(c) && c.tela === '/jarvimp') avisarTelas(); sock.destroy(); };
+  sock.on('close', fim); sock.on('error', fim); sock.on('end', fim);
+  sock.on('data', b => { if ((b[0] & 15) === 8) fim(); });
+  clientes.add(c);
+  c.manda(JSON.stringify(estadoInicial()));
+  if (c.tela === '/jarvimp') avisarTelas();
+});
 server.on('error', e => {
   // porta ocupada = outro multichat já está rodando (ex.: o .bat aberto); este sai quieto e a doca usa o que já existe
   log(e.code === 'EADDRINUSE' ? `porta ${cfg.porta} já em uso: outro Multichat já está rodando` : 'erro: ' + e.message);
@@ -777,9 +833,9 @@ server.listen(cfg.porta, '127.0.0.1', () => {
   log(`  Overlay (live):   http://127.0.0.1:${cfg.porta}/overlay`);
   if (process.argv.includes('--demo')) {
     // modo demonstração (prints e testes do visual): não conecta em nada, só mensagens de exemplo
-    Object.assign(audiencia, { twitch: 412, youtube: 1287, kick: 156 });
+    Object.assign(audiencia, { twitch: 412, youtube: 1287, kick: 156, x: 93 });
     Object.assign(status, { twitch: 'conectado: #manoimp', youtube: 'conectado: live', kick: 'conectado: mano_imp',
-      streamlabs: 'conectado', streamelements: 'conectado', livepix: 'conectado' });
+      streamlabs: 'conectado', streamelements: 'conectado', livepix: 'conectado', x: 'conectado' });
     // canais de exemplo só na memória (nada é salvo), para as menções de exemplo acenderem
     Object.assign(cfg, { twitch: cfg.twitch || 'manoimp', youtube: cfg.youtube || '@manoimp', kick: cfg.kick || 'mano_imp' });
     for (let i = 0; i < EXEMPLOS.length; i++) simular();

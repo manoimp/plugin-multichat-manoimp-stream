@@ -12,22 +12,23 @@
      ?demo=1 → repete uma conversa de exemplo (para ver a animação) · ?icone=1 → só o rostinho (usado para gerar o ícone) */
   :root { --principal: #FF0037; --texto-principal: #050403; --balao: #F2F2F2; --texto-balao: #050403;
     --etiqueta: #050403; --texto-etiqueta: #F2F2F2; --fonte-titulo: "League Gothic", sans-serif; --fonte-texto: "Poppins", sans-serif;
+    --nick: #FFE36E; --texto-nick: #050403; --jv: min(var(--esc-jarvimp, 1), var(--cabe, 9));
     --raio: 0px; --ease: cubic-bezier(.16,1,.3,1); }
   * { box-sizing: border-box; }
   html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
   body.fundo { background: radial-gradient(circle at 30% 40%, #3a2b2f, #0d0b0c 70%); }
 
   .palco { position: absolute; inset: 0; }
-  .lanterna { position: absolute; right: 10px; bottom: 0; width: 220px; height: 300px;
-    transform: translateX(260px); opacity: 0; transition: transform .8s var(--ease), opacity .5s ease; }
+  .lanterna { position: absolute; right: 10px; bottom: 0; width: calc(220px * var(--jv)); height: calc(300px * var(--jv));
+    transform: translateX(120%); opacity: 0; transition: transform .8s var(--ease), opacity .5s ease; }
   .lanterna canvas { width: 100%; height: 100%; display: block; }
-  .lanterna::after { content: ""; position: absolute; left: 50%; bottom: 40px; width: 180px; height: 180px; transform: translate(-50%, 0);
+  .lanterna::after { content: ""; position: absolute; left: 50%; bottom: 40px; width: 82%; height: 60%; transform: translate(-50%, 0);
     background: radial-gradient(circle, rgba(255,138,42,.35), transparent 65%); opacity: 0; transition: opacity .6s; pointer-events: none; z-index: -1; }
   body.no-ar .lanterna { transform: none; opacity: 1; }
   body.no-ar .lanterna::after { opacity: 1; }
-  body.saindo .lanterna { transform: translateX(260px) rotate(8deg); opacity: 0; transition: transform .9s cubic-bezier(.55,0,1,.45), opacity .7s ease .2s; }
+  body.saindo .lanterna { transform: translateX(120%) rotate(8deg); opacity: 0; transition: transform .9s cubic-bezier(.55,0,1,.45), opacity .7s ease .2s; }
 
-  .balao { position: absolute; right: 200px; bottom: 170px; width: 400px; max-width: calc(100% - 210px);
+  .balao { zoom: var(--jv); position: absolute; right: 200px; bottom: 170px; width: 400px; max-width: calc(100% - 210px);
     opacity: 0; transform: translateY(16px) scale(.96); transform-origin: 100% 100%; transition: opacity .35s ease, transform .5s var(--ease); }
   body.com-balao .balao { opacity: 1; transform: none; }
   .balao .etq { display: inline-flex; align-items: center; gap: 8px; background: var(--etiqueta); color: var(--texto-etiqueta);
@@ -35,17 +36,17 @@
   .balao .etq i { width: 8px; height: 8px; border-radius: 50%; background: #ff8a2a; box-shadow: 0 0 8px #ff8a2a; animation: pisca 1.4s ease-in-out infinite; }
   .balao .corpo { position: relative; background: var(--balao); color: var(--texto-balao); border-left: 5px solid var(--principal);
     padding: 12px 16px 13px; font: 600 19px/1.32 var(--fonte-texto); border-radius: 0 var(--raio) var(--raio) var(--raio);
-    box-shadow: 0 14px 34px rgba(0,0,0,.4); overflow-wrap: anywhere; }
+    box-shadow: 0 14px 34px rgba(0,0,0,.4); overflow-wrap: break-word; }
   .balao .corpo::after { content: ""; position: absolute; right: -14px; bottom: 18px; border: 8px solid transparent; border-left: 14px solid var(--balao); border-right: 0; }
-  .balao .quem { display: block; font: 700 12px/1 var(--fonte-texto); letter-spacing: .12em; text-transform: uppercase;
-    color: color-mix(in srgb, var(--principal) 62%, var(--texto-balao)); margin-bottom: 6px; }
+  .balao .quem { display: table; font: 800 13px/1 var(--fonte-texto); letter-spacing: .04em; background: var(--nick); color: var(--texto-nick); padding: 5px 8px 4px; margin-bottom: 7px; }
+  .balao .quem:empty { display: none; }
   .balao .pontos span { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--texto-balao); opacity: .3; animation: ponto 1s ease-in-out infinite; }
   .balao .pontos span:nth-child(2) { animation-delay: .15s; } .balao .pontos span:nth-child(3) { animation-delay: .3s; }
   .balao .txt.digita { animation: aparece .4s var(--ease) both; }
 
-  body.esquerda .lanterna { right: auto; left: 10px; transform: translateX(-260px); }
+  body.esquerda .lanterna { right: auto; left: 10px; transform: translateX(-120%); }
   body.esquerda.no-ar .lanterna { transform: none; }
-  body.esquerda.saindo .lanterna { transform: translateX(-260px) rotate(-8deg); }
+  body.esquerda.saindo .lanterna { transform: translateX(-120%) rotate(-8deg); }
   body.esquerda .balao { right: auto; left: 200px; transform-origin: 0 100%; }
   body.esquerda .balao .corpo::after { right: auto; left: -14px; border-left: 0; border-right: 14px solid var(--balao); }
 
@@ -74,6 +75,10 @@ const B = document.body, $ = id => document.getElementById(id);
 let timers = [];
 const limpar = () => { timers.forEach(clearTimeout); timers = []; };
 const depois = (ms, f) => timers.push(setTimeout(f, ms));
+
+// nunca corta: o tamanho escolhido é limitado ao que cabe na fonte do OBS
+const caber = () => document.documentElement.style.setProperty('--cabe', Math.min(innerWidth / 560, innerHeight / 310));
+addEventListener('resize', caber); caber();
 
 function entrar() { B.classList.remove('saindo'); B.classList.add('no-ar'); }
 function balao(quem, html, digitando) {

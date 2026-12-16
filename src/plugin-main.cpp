@@ -114,6 +114,9 @@ static void iniciar_servidor(void)
 	}
 	AssignProcessToJobObject(g_job, g_proc.hProcess);
 	ResumeThread(g_proc.hThread);
+	// as fontes do OBS abrem logo depois: espera a porta responder (até 3 s) para nenhuma tela nascer em branco
+	for (int i = 0; i < 60 && !porta_aberta(); i++)
+		Sleep(50);
 	obs_log(LOG_INFO, "servidor do multichat iniciado (pid %lu)", g_proc.dwProcessId);
 }
 

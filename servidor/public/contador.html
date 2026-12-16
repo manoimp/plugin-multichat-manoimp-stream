@@ -19,7 +19,7 @@
   body { display: flex; align-items: center; justify-content: flex-start; padding: 8px; }
   body.fundo { background: radial-gradient(circle at 30% 40%, #3a2b2f, #0d0b0c 70%); }
 
-  .cont { display: flex; align-items: stretch; height: 96px; filter: drop-shadow(0 10px 24px rgba(0,0,0,.35));
+  .cont { flex: none; zoom: calc(var(--esc-contador, 1) * var(--cabe, 1)); display: flex; align-items: stretch; height: 96px; filter: drop-shadow(0 10px 24px rgba(0,0,0,.35));
     animation: entra .7s var(--ease) both; }
   .bloco { display: flex; align-items: center; }
   .vivo { gap: 10px; padding: 0 18px; background: var(--principal); color: var(--texto-principal); border-radius: var(--raio) 0 0 var(--raio);
@@ -28,6 +28,7 @@
   .vivo .ponto::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--texto-principal);
     animation: pulsa 1.8s ease-out infinite; }
   .vivo span { font: 800 18px/1.05 var(--fonte-texto); letter-spacing: .14em; text-transform: uppercase; max-width: 130px; }
+  .vivo, .total, .plats { flex: none; }
   .total { flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 22px; background: var(--etiqueta); color: var(--texto-etiqueta); min-width: 150px; }
   .total b { font: 400 60px/.9 var(--fonte-titulo); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
   .total small { font: 700 11px/1 var(--fonte-texto); letter-spacing: .2em; opacity: .75; margin-top: 4px; text-transform: uppercase; }
@@ -80,6 +81,15 @@ if (q.get('fundo')) document.body.classList.add('fundo');
 if (q.get('rotulo')) document.getElementById('rotulo').textContent = q.get('rotulo').slice(0, 24);
 const fmt = n => new Intl.NumberFormat('pt-BR').format(Math.round(n));
 
+// nunca corta na borda: se o tamanho escolhido não cabe na fonte do OBS, encolhe até caber
+function caber() {
+  const r = document.documentElement.style, c = document.querySelector('.cont');
+  r.setProperty('--cabe', 1);
+  const b = c.getBoundingClientRect();
+  r.setProperty('--cabe', Math.min(1, (innerWidth - 16) / b.width, (innerHeight - 8) / b.height));
+}
+addEventListener('resize', caber); document.fonts.ready.then(caber); document.fonts.addEventListener('loadingdone', caber);
+
 // o número corre até o valor novo (sem saltos secos)
 let mostrado = null, anim = null;
 function contarAte(alvo) {
@@ -93,22 +103,23 @@ function contarAte(alvo) {
   const passo = t => {
     const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
     el.textContent = fmt(de + (alvo - de) * e);
-    if (p < 1) anim = requestAnimationFrame(passo); else mostrado = alvo;
+    if (p < 1) anim = requestAnimationFrame(passo); else { mostrado = alvo; caber(); }
   };
   anim = requestAnimationFrame(passo);
 }
 function mostrar(a) {
   if (!a) return;
-  const vivas = ['twitch', 'youtube', 'kick'].filter(p => typeof a[p] === 'number');
+  const vivas = COM_AUDIENCIA.filter(p => typeof a[p] === 'number');
   document.getElementById('plats').innerHTML = vivas.length
     ? vivas.map(p => `<span class="plat" title="${NOME_PLAT[p]}">${ICONE[p]}${fmt(a[p])}</span>`).join('')
     : '<span class="vazio">FORA DO AR</span>';
   contarAte(vivas.length ? vivas.reduce((s, p) => s + a[p], 0) : null);
+  caber();
 }
 conectar(ev => {
   if (ev.tipo === 'estado') { aplicarVisual(ev.cfg?.visual); mostrar(ev.audiencia); }
   else if (ev.tipo === 'audiencia') mostrar(ev.audiencia);
-  else if (ev.tipo === 'config') aplicarVisual(ev.cfg?.visual);
+  else if (ev.tipo === 'config') { aplicarVisual(ev.cfg?.visual); caber(); }
 });
 </script>
 </body>

@@ -8,8 +8,10 @@ const ICONE = {
   streamelements: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#1C2A5A"/><text x="12" y="16.2" text-anchor="middle" font-family="Poppins,Arial" font-weight="800" font-size="10.5" fill="#FFFFFF">SE</text></svg>',
   livepix: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#050403"/><path fill="#32BCAD" d="m12 4.2 3.3 3.3-2 2-1.3-1.3-1.3 1.3-2-2L12 4.2Zm-4.5 4.5 2 2L8.2 12l1.3 1.3-2 2L4.2 12l3.3-3.3Zm9 0 3.3 3.3-3.3 3.3-2-2 1.3-1.3-1.3-1.3 2-2ZM12 13.3l1.3 1.3 2 2L12 19.8l-3.3-3.2 2-2 1.3-1.3Z"/></svg>',
 };
+ICONE.x = '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#050403"/><path fill="#fff" d="M16.6 5h2.3l-5 5.8L19.8 19h-4.6l-3.6-4.8L7.4 19H5.1l5.4-6.2L4.6 5h4.7l3.3 4.4zm-.8 12.6h1.3L8.6 6.3H7.2z"/></svg>';
 ICONE.jarvimp = '<img class="ico-jarvimp" src="/jarvimp/icone.png" alt="Jarvimp">';   // ícone exclusivo do bot do chat
-const NOME_PLAT = { jarvimp: 'Jarvimp', twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick', streamlabs: 'Streamlabs', streamelements: 'StreamElements', livepix: 'LivePix' };
+const COM_AUDIENCIA = ['twitch', 'youtube', 'kick', 'x'];
+const NOME_PLAT = { x: 'X', jarvimp: 'Jarvimp', twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick', streamlabs: 'Streamlabs', streamelements: 'StreamElements', livepix: 'LivePix' };
 const ROTULO_ALERTA = { sub: 'NOVO MEMBRO', gift: 'PRESENTE', raid: 'RAID', bits: 'BITS', superchat: 'SUPER CHAT', follow: 'SEGUIU', doacao: 'DOAÇÃO' };
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -18,14 +20,16 @@ function htmlPartes(partes) {
     ? `<img class="emote" src="${esc(p.url)}" alt="${esc(p.v)}">`
     : esc(p.v)).join('');
 }
+// Tempo real por WebSocket: não gasta as 6 conexões HTTP que o navegador permite por endereço (ver server.js)
 function conectar(aoEvento) {
-  let es;
   const abrir = () => {
-    es = new EventSource('/eventos');
-    es.onmessage = e => aoEvento(JSON.parse(e.data));
-    es.onerror = () => { es.close(); setTimeout(abrir, 2000); };
+    const ws = new WebSocket(`ws://${location.host}/ws?tela=${encodeURIComponent(location.pathname)}`);
+    ws.onmessage = e => aoEvento(JSON.parse(e.data));
+    ws.onclose = () => setTimeout(abrir, 1500);
   };
   abrir();
+  // fontes já prontas antes da primeira mensagem (sem trocar de letra na frente do público)
+  for (const f of ['400 20px "League Gothic"', '500 20px Poppins', '600 20px Poppins', '700 20px Poppins', '800 20px Poppins']) document.fonts.load(f).catch(() => {});
 }
 const api = (acao, dados = {}) => fetch('/api/' + acao, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
 
@@ -39,6 +43,8 @@ function aplicarVisual(v) {
   const mapa = { '--principal': v.principal, '--texto-principal': v.textoPrincipal, '--balao': v.balao, '--texto-balao': v.textoBalao,
     '--etiqueta': v.etiqueta, '--texto-etiqueta': v.textoEtiqueta, '--neon': v.neon,
     '--fonte-titulo': `"${v.fonteTitulo}", "League Gothic", sans-serif`, '--fonte-texto': `"${v.fonteTexto}", "Poppins", sans-serif`,
+    '--nick': v.nickFundo, '--texto-nick': v.nickTexto,
+    '--esc-contador': (v.tamanhoContador || 100) / 100, '--esc-jarvimp': (v.tamanhoJarvimp || 100) / 100,
     '--esc-chat': (v.tamanhoChat || 100) / 100, '--esc-fixada': (v.tamanhoFixada || 100) / 100,
     '--raio': (v.cantos || 0) + 'px', '--caixa': v.maiusculas === false ? 'none' : 'uppercase' };
   for (const [k, val] of Object.entries(mapa)) r.setProperty(k, val);

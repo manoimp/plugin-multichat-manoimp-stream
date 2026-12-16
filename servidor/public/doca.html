@@ -9,6 +9,7 @@
   :root { --verm: var(--principal, #FF0037); --tp: var(--texto-principal, #050403); --gelo: #F2F2F2; --preto: #050403; --fundo: #121112; --linha: #262426; --cinza: #8d898d; --kick: #53FC18;
     --ease: cubic-bezier(.16,1,.3,1); }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--gelo); font: 500 13px/1.35 Poppins, system-ui, sans-serif; }
   body { display: flex; flex-direction: column; overflow: hidden; }
   button { font: inherit; cursor: pointer; border: 0; }
@@ -49,7 +50,8 @@
   .m .ico img.ico-jarvimp { width: 18px; height: 18px; border-radius: 4px; margin: -1px; }
   .m.bot { background: color-mix(in srgb, #ff8a2a 10%, #121112); border-left-color: #ff8a2a; } .m .ico svg { width: 16px; height: 16px; }
   .m .corpo { min-width: 0; flex: 1; word-wrap: break-word; }
-  .m .nome { font-weight: 700; margin-right: 5px; }
+  .m .nome { font-weight: 700; margin-right: 6px; background: var(--nick, #FFE36E); color: var(--texto-nick, #050403); padding: 1px 6px; }
+  .m.bot .nome { background: none; color: #ff8a2a; padding: 0; }
   .m .tag { display: inline-block; font: 800 9px/1 Poppins; letter-spacing: .08em; padding: 3px 4px 2px; margin-right: 4px; vertical-align: 1px; background: var(--gelo); color: var(--preto); }
   .m .tag.membro { background: var(--verm); color: var(--tp); } .m .tag.mod { background: #2fb36d; }
   .m .emote { height: 22px; vertical-align: middle; }
@@ -203,6 +205,9 @@
   .cafe-botoes .btn:not(.verm) { background: #2e2a2e; } .cafe-botoes .btn:not(.verm):hover { background: #3a353a; }
   .cafe-aviso { font-size: 11px; color: var(--cinza); line-height: 1.5; padding: 4px 2px 8px; }
   .cafe-rodape { font-size: 10px; color: #6d696d; text-align: center; padding-top: 6px; border-top: 1px solid var(--linha); }
+  .jv-diag { font-size: 11.5px; line-height: 1.5; background: #1c1a1c; padding: 8px 10px; margin-bottom: 10px; }
+  .jv-diag .sim { color: #6ee08f; } .jv-diag .nao { color: #ffb14a; }
+
   /* copiar links */
   .copiar-mini { width: 30px; height: 30px; display: grid; place-items: center; background: #262426; color: var(--gelo); flex: none; }
   .copiar-mini:hover { background: var(--verm); color: var(--tp); } .copiar-mini svg { width: 15px; height: 15px; }
@@ -292,18 +297,24 @@
   <label><span id="iKk2"></span><input id="cKkAppId" type="password" autocomplete="off" placeholder="Client ID da Kick"><button class="apagar" data-k="kickApp" title="Desligar">×</button></label>
   <label><span style="width:16px"></span><input id="cKkAppSec" type="password" autocomplete="off" placeholder="Client Secret da Kick"></label>
   <div class="dica">kick.com → Configurações → <b>Developer</b> → Create App (Redirect: http://localhost) → copie o Client ID e o Client Secret</div>
+  <div class="secao">X (TWITTER) · audiência e chat da live</div>
+  <div class="jv-conta"><span id="xConta">Não conectada</span><button class="btn verm" id="xLogin">Conectar conta do X</button><button class="btn" id="xSair" hidden>Desconectar</button></div>
+  <label><span id="iX"></span><input id="cXId" type="password" autocomplete="off"><button class="apagar" data-k="xApp" title="Desligar">×</button></label>
+  <label><span style="width:16px"></span><input id="cXSec" type="password" autocomplete="off"></label>
+  <label><span style="width:16px"></span><input id="cXBearer" type="password" autocomplete="off"></label>
+  <div class="dica"><b>console.x.com</b> → crie um app → copie o <b>Client ID</b>, o <b>Client Secret</b> e o <b>Bearer Token</b> (o Bearer é só para o chat). Em Callback URL coloque <b id="xRedirect">http://127.0.0.1:8815/auth/x</b>. Salve e clique em Conectar. A API do X é <b>paga por uso</b>: coloque um limite de gasto no console.</div>
   <button class="btn verm" id="bSalvar">Salvar e reconectar</button>
   <div class="secao">LINKS PARA O OBS · Fonte de Navegador (clique em copiar e cole no OBS)</div>
   <div class="links-lista">
     <div class="ce">
-      <div class="ce-cab"><b>Contador de audiência</b><i id="ceTam">620×120</i></div>
+      <div class="ce-cab"><b>Contador de audiência</b><i id="ceTam">760×120</i></div>
       <div class="segmento ce-modos" id="ceModos">
         <button data-modo="" class="on">Completo</button><button data-modo="total">Só o total</button><button data-modo="vertical">Vertical</button><button data-modo="linha">Linha</button>
       </div>
       <div class="ce-previa" id="cePreviaCx"><iframe id="cePrevia" title="Prévia do contador" scrolling="no"></iframe></div>
       <button class="btn verm ce-copiar" id="ceCopiar" data-link="/contador">Copiar link do contador</button>
     </div>
-    <div class="lk"><span><b>Jarvimp na tela</b><i>640×420 · entra aceso, responde e dá tchau</i></span><button data-link="/jarvimp">Copiar</button></div>
+    <div class="lk"><span><b>Jarvimp na tela</b><i>1920×1080 · entra no canto, responde e dá tchau</i></span><button data-link="/jarvimp">Copiar</button></div>
     <div class="lk"><span><b>Chat + mensagem fixada</b><i>1920×1080</i></span><button data-link="/overlay">Copiar</button></div>
     <div class="lk"><span><b>Só o chat (balões)</b><i>520×900</i></span><button data-link="/overlay?so=chat">Copiar</button></div>
     <div class="lk"><span><b>Só o chat (compacto)</b><i>940×170</i></span><button data-link="/overlay?so=chat&estilo=compacto&letra=16">Copiar</button></div>
@@ -315,6 +326,7 @@
 
   <div class="aba" id="abaJarvimp">
     <div class="jv-topo"><img src="/jarvimp/icone.png" alt=""><div><b>Jarvimp · o bot do chat</b><span>Quando alguém escreve "<span id="jvGatilho">Jarvimp</span>" no chat da Twitch, ele responde em cima da mensagem da pessoa.</span></div></div>
+    <div class="jv-diag" id="jvDiag"></div>
     <label class="campo jv-liga"><span><b>Jarvimp ligado</b></span><input type="checkbox" id="jvAtivo"></label>
     <div class="campo"><span>Como ele responde</span><div class="segmento" id="jvModo"><button data-v="bot">Só o bot</button><button data-v="ia">Bot + IA</button></div></div>
     <div class="dica" id="jvModoDica"></div>
@@ -337,10 +349,11 @@
     <div class="secao">INFORMAÇÕES DO CANAL (ele usa para responder)</div>
     <textarea id="jvInfo" rows="5" placeholder="Ex.: Lives de segunda a sexta às 20h. Jogo do momento: Path of Exile 2. Regras do chat: respeito acima de tudo."></textarea>
     <label class="campo"><span>Nome que chama o bot</span><input id="jvNome" maxlength="20" placeholder="Jarvimp"></label>
+    <label class="campo"><span>Tamanho dele na tela</span><input type="range" id="vTamanhoJarvimp" min="50" max="250" step="10"><output></output></label>
     <label class="campo"><span>Espera por pessoa</span><input type="range" id="jvEspera" min="5" max="120" step="5"><output></output></label>
     <button class="btn verm" id="jvSalvar">Salvar o Jarvimp</button>
 
-    <div class="secao">TESTAR (não escreve no chat)</div>
+    <div class="secao">TESTAR (ele aparece na tela, sem escrever no chat)</div>
     <div class="jv-teste"><input id="jvPergunta" placeholder="Jarvimp, tem !discord?"><button class="btn" id="jvTestar">Perguntar</button></div>
     <div class="jv-resp" id="jvResp"></div>
   </div>
@@ -355,8 +368,9 @@
     <label class="campo"><span>Fonte dos títulos</span><select id="vFonteTitulo"></select></label>
     <label class="campo"><span>Fonte das mensagens</span><select id="vFonteTexto"></select></label>
     <label class="campo"><span>Títulos em MAIÚSCULAS</span><input type="checkbox" id="vMaiusculas"></label>
-    <label class="campo"><span>Tamanho do chat</span><input type="range" id="vTamanhoChat" min="60" max="160" step="5"><output></output></label>
+    <label class="campo"><span>Tamanho do chat</span><input type="range" id="vTamanhoChat" min="60" max="250" step="5"><output></output></label>
     <label class="campo"><span>Tamanho da fixada</span><input type="range" id="vTamanhoFixada" min="50" max="150" step="5"><output></output></label>
+    <label class="campo"><span>Tamanho do contador</span><input type="range" id="vTamanhoContador" min="50" max="250" step="10"><output></output></label>
     <label class="campo"><span>Cantos arredondados</span><input type="range" id="vCantos" min="0" max="28" step="1"><output></output></label>
     <div class="secao">POSIÇÃO NO MODO COMPLETO</div>
     <div class="campo"><span>Chat</span><div class="segmento" data-k="chatLado"><button data-v="esquerda">Esquerda</button><button data-v="direita">Direita</button></div></div>
@@ -372,6 +386,7 @@
   <div class="pilula" id="sTwitch"><i class="ponto"></i><span></span></div>
   <div class="pilula" id="sYoutube"><i class="ponto"></i><span></span></div>
   <div class="pilula" id="sKick"><i class="ponto"></i><span></span></div>
+  <div class="pilula" id="sX" hidden><i class="ponto"></i><span></span></div>
   <div class="pilula" id="sStreamlabs"><i class="ponto"></i><span></span></div>
   <div class="pilula" id="sStreamelements"><i class="ponto"></i><span></span></div>
   <div class="pilula" id="sLivepix"><i class="ponto"></i><span></span></div>
@@ -426,8 +441,7 @@ function linha(m) {
   if (m.tipo === 'alerta') {
     d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo"><span class="rot">${ROTULO_ALERTA[m.alerta] || 'ALERTA'}</span><span class="tit">${esc(m.titulo)}</span>${m.partes?.length ? '<div>' + htmlPartes(m.partes) + '</div>' : ''}</div>` + acoes;
   } else {
-    const cor = m.cor ? ` style="color:${esc(m.cor)}"` : '';
-    d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo">${m.mencao ? '<span class="tag marcou">@ VOCÊ</span>' : ''}${tags(m.papel)}<span class="nome"${cor}>${esc(m.user)}</span>${htmlPartes(m.partes)}</div>` + acoes;
+    d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo">${m.mencao ? '<span class="tag marcou">@ VOCÊ</span>' : ''}${tags(m.papel)}<span class="nome">${esc(m.user)}</span>${htmlPartes(m.partes)}</div>` + acoes;
   }
   return d;
 }
@@ -449,12 +463,13 @@ function mostrarFixada(m) {
   $('fixada').classList.toggle('ativa', !!m);
   if (m) { $('fixNome').textContent = m.user; $('fixTxt').innerHTML = m.tipo === 'alerta' ? esc(m.titulo) : htmlPartes(m.partes); }
 }
-const PILULAS = ['twitch', 'youtube', 'kick', 'streamlabs', 'streamelements', 'livepix'];
+const PILULAS = ['twitch', 'youtube', 'kick', 'x', 'streamlabs', 'streamelements', 'livepix'];
 function mostrarStatus(s) {
   for (const plat of PILULAS) {
     const p = $('s' + plat[0].toUpperCase() + plat.slice(1)), t = s[plat] || '';
     p.className = 'pilula' + (t.startsWith('conectado') ? ' on' : (/conect|procur|reconect/.test(t) ? ' meio' : ''));
     p.title = NOME_PLAT[plat] + ': ' + t;
+    if (plat === 'x') p.hidden = !t || t === 'desligado';
     p.innerHTML = ICONE[plat] + '<i class="ponto"></i><span>' + esc(t) + '</span>';
   }
 }
@@ -464,7 +479,8 @@ function preencher(c) {
   for (const [id, k, vazio] of [['cSl', 'streamlabsToken', 'Token de Socket API do Streamlabs'], ['cSe', 'seJwt', 'Token JWT do StreamElements'],
     ['cLpId', 'livepixId', 'Client ID do LivePix'], ['cLpSec', 'livepixSecret', 'Client Secret do LivePix'],
     ['cTwId', 'twitchClientId', 'Client ID da Twitch'], ['cTwSec', 'twitchClientSecret', 'Client Secret da Twitch'],
-    ['cKkAppId', 'kickClientId', 'Client ID da Kick'], ['cKkAppSec', 'kickClientSecret', 'Client Secret da Kick']]) {
+    ['cKkAppId', 'kickClientId', 'Client ID da Kick'], ['cKkAppSec', 'kickClientSecret', 'Client Secret da Kick'],
+    ['cXId', 'xClientId', 'Client ID do X'], ['cXSec', 'xClientSecret', 'Client Secret do X'], ['cXBearer', 'xBearer', 'Bearer Token do X (chat)']]) {
     $(id).value = ''; $(id).placeholder = c[k] ? SALVO : vazio;
   }
 }
@@ -477,7 +493,7 @@ $('iTw2').innerHTML = ICONE.twitch; $('iKk2').innerHTML = ICONE.kick;
 $('iSl').innerHTML = ICONE.streamlabs; $('iSe').innerHTML = ICONE.streamelements; $('iLp').innerHTML = ICONE.livepix;
 document.querySelectorAll('.apagar').forEach(b => b.onclick = () => {
   const k = b.dataset.k;
-  const pares = { anthropicKey: { anthropicKey: null }, livepix: { livepixId: null, livepixSecret: null }, twitchApp: { twitchClientId: null, twitchClientSecret: null },
+  const pares = { xApp: { xClientId: null, xClientSecret: null, xBearer: null }, anthropicKey: { anthropicKey: null }, livepix: { livepixId: null, livepixSecret: null }, twitchApp: { twitchClientId: null, twitchClientSecret: null },
     kickApp: { kickClientId: null, kickClientSecret: null } };
   api('config', pares[k] || { [k]: null }).then(() => setTimeout(() => preencher(cfg), 150));
 });
@@ -485,12 +501,14 @@ conectar(ev => {
   if (ev.tipo === 'estado') {
     lista.querySelectorAll('.m').forEach(x => x.remove());
     fixadaId = ev.fixada?.id || null;
-    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); mostrarAtualizacao(ev.atualizacao); mostrarJarvimp(ev.jarvimp); preencherJarvimpTextos(ev.cfg); rolar(true);
+    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); mostrarAtualizacao(ev.atualizacao); mostrarX(ev.x); mostrarJarvimp(ev.jarvimp); diagnosticoJarvimp(ev.telasJarvimp); preencherJarvimpTextos(ev.cfg); rolar(true);
   } else if (ev.tipo === 'msg') adicionar(ev.msg);
   else if (ev.tipo === 'fixar') mostrarFixada(ev.msg);
   else if (ev.tipo === 'status') mostrarStatus(ev.status);
   else if (ev.tipo === 'audiencia') mostrarAudiencia(ev.audiencia);
   else if (ev.tipo === 'atualizacao') mostrarAtualizacao(ev.atualizacao);
+  else if (ev.tipo === 'x-config') mostrarX(ev.x);
+  else if (ev.tipo === 'telas') diagnosticoJarvimp(ev.jarvimp);
   else if (ev.tipo === 'jarvimp-config') mostrarJarvimp(ev.jarvimp);
   else if (ev.tipo === 'jarvimp-erro') avisar('Jarvimp: ' + ev.erro);
   else if (ev.tipo === 'config') { mostrarCfg(ev.cfg); preencherJarvimpTextos(ev.cfg); }
@@ -502,7 +520,8 @@ $('bConfig').onclick = () => { $('painelAtt').classList.remove('ativo'); const p
 $('bSalvar').onclick = () => {
   api('config', { twitch: $('cTw').value.trim(), youtube: $('cYt').value.trim(), kick: $('cKk').value.trim(), kickChatroomId: $('cKkId').value.trim(),
     streamlabsToken: $('cSl').value, seJwt: $('cSe').value, livepixId: $('cLpId').value, livepixSecret: $('cLpSec').value,
-    twitchClientId: $('cTwId').value, twitchClientSecret: $('cTwSec').value, kickClientId: $('cKkAppId').value, kickClientSecret: $('cKkAppSec').value });
+    twitchClientId: $('cTwId').value, twitchClientSecret: $('cTwSec').value, kickClientId: $('cKkAppId').value, kickClientSecret: $('cKkAppSec').value,
+    xClientId: $('cXId').value, xClientSecret: $('cXSec').value, xBearer: $('cXBearer').value });
   $('painel').classList.remove('ativo');
 };
 
@@ -512,7 +531,7 @@ document.querySelectorAll('.abas button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.aba').forEach(a => a.classList.toggle('on', a.id === b.dataset.aba));
   if (b.dataset.aba === 'abaAparencia' && !$('previa').src) $('previa').src = '/overlay?fundo=1&previa=1';
 });
-const CORES = [['principal', 'Cor principal (faixas, fixada, menções)'], ['textoPrincipal', 'Texto sobre a cor principal'],
+const CORES = [['nickFundo', 'Fundo do nome da pessoa'], ['nickTexto', 'Nome da pessoa'], ['principal', 'Cor principal (faixas, fixada, menções)'], ['textoPrincipal', 'Texto sobre a cor principal'],
   ['balao', 'Balão das mensagens'], ['textoBalao', 'Texto do balão'], ['etiqueta', 'Etiqueta do nome'],
   ['textoEtiqueta', 'Texto da etiqueta'], ['neon', 'Neon das menções']];
 $('cores').innerHTML = CORES.map(([k, rot]) => `<div class="cor"><span>${rot}</span><input type="color" data-k="${k}"><input type="text" data-k="${k}" maxlength="7" spellcheck="false"></div>`).join('');
@@ -533,10 +552,11 @@ function preencherVisual(v) {
 function aplicarCampos(v) {
   document.querySelectorAll('#cores input').forEach(i => { if (document.activeElement !== i) i.value = i.type === 'color' ? v[i.dataset.k].toLowerCase() : v[i.dataset.k]; });
   $('vFonteTitulo').value = v.fonteTitulo; $('vFonteTexto').value = v.fonteTexto; $('vMaiusculas').checked = v.maiusculas !== false;
-  for (const [id, k, suf] of [['vTamanhoChat', 'tamanhoChat', '%'], ['vTamanhoFixada', 'tamanhoFixada', '%'], ['vCantos', 'cantos', 'px']]) {
+  for (const [id, k, suf] of [['vTamanhoChat', 'tamanhoChat', '%'], ['vTamanhoFixada', 'tamanhoFixada', '%'], ['vTamanhoContador', 'tamanhoContador', '%'], ['vTamanhoJarvimp', 'tamanhoJarvimp', '%'], ['vCantos', 'cantos', 'px']]) {
     $(id).value = v[k]; $(id).nextElementSibling.textContent = v[k] + suf;
   }
   document.querySelectorAll('.segmento').forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v[sg.dataset.k])));
+  if ($('ceTam')) ceAtualizar(false);
   if (document.activeElement !== $('vTextoMencao')) $('vTextoMencao').value = v.textoMencao || '';
 }
 $('cores').addEventListener('input', e => {
@@ -553,7 +573,7 @@ $('paletas').addEventListener('click', e => {
 $('vFonteTitulo').onchange = e => mudarVisual({ fonteTitulo: e.target.value });
 $('vFonteTexto').onchange = e => mudarVisual({ fonteTexto: e.target.value });
 $('vMaiusculas').onchange = e => mudarVisual({ maiusculas: e.target.checked });
-for (const [id, k, suf] of [['vTamanhoChat', 'tamanhoChat', '%'], ['vTamanhoFixada', 'tamanhoFixada', '%'], ['vCantos', 'cantos', 'px']])
+for (const [id, k, suf] of [['vTamanhoChat', 'tamanhoChat', '%'], ['vTamanhoFixada', 'tamanhoFixada', '%'], ['vTamanhoContador', 'tamanhoContador', '%'], ['vTamanhoJarvimp', 'tamanhoJarvimp', '%'], ['vCantos', 'cantos', 'px']])
   $(id).oninput = e => { e.target.nextElementSibling.textContent = e.target.value + suf; mudarVisual({ [k]: +e.target.value }); };
 document.querySelectorAll('.segmento').forEach(sg => sg.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -568,7 +588,7 @@ const num = n => new Intl.NumberFormat('pt-BR').format(n);
 let totalAntes = null;
 function mostrarAudiencia(a) {
   if (!a) return;
-  const plats = ['twitch', 'youtube', 'kick'].filter(p => a[p] !== null && a[p] !== undefined);
+  const plats = COM_AUDIENCIA.filter(p => a[p] !== null && a[p] !== undefined);
   $('audPlats').innerHTML = plats.map(p => typeof a[p] === 'number'
     ? `<span class="aud-p" title="${NOME_PLAT[p]}">${ICONE[p]}${num(a[p])}</span>`
     : `<span class="aud-p off" title="${NOME_PLAT[p]}: fora do ar">${ICONE[p]}off</span>`).join('')
@@ -598,7 +618,9 @@ document.addEventListener('click', async e => {
 });
 
 // ---------------------------------------------------------------- formato do contador (Completo, Só o total, Vertical, Linha)
-const CE_TAM = { '': [620, 120], total: [300, 120], vertical: [200, 300], linha: [560, 56] };
+const CE_BASE = { '': [760, 120], total: [320, 120], vertical: [210, 340], linha: [640, 60] };
+// o tamanho sugerido acompanha o ajuste "Tamanho do contador"
+const CE_TAM = new Proxy(CE_BASE, { get: (o, k) => o[k] && o[k].map(n => Math.round(n * (VISUAL.tamanhoContador || 100) / 100)) });
 let ceModo = localStorage.getItem('mc-contador-modo') || '';
 if (!(ceModo in CE_TAM)) ceModo = '';
 function ceLink() { return '/contador' + (ceModo ? '?modo=' + ceModo : ''); }
@@ -654,10 +676,28 @@ $('attVerificar').onclick = async () => {
 $('attAtualizar').onclick = () => api('atualizar');
 $('attPagina').onclick = async () => { const ok = await copiarTexto(ATT?.pagina || 'https://github.com/manoimp/plugin-multichat-manoimp-stream/releases'); avisar(ok ? 'Link da página de versões copiado!' : (ATT?.pagina || '')); };
 
+// ---------------------------------------------------------------- X
+$('iX').innerHTML = ICONE.x;
+function mostrarX(x) {
+  if (!x) return;
+  $('xConta').textContent = x.conta ? 'Conectada: @' + x.conta.login : (x.temApp ? 'Não conectada' : 'Preencha o app abaixo e salve');
+  $('xConta').classList.toggle('ok', !!x.conta); $('xLogin').hidden = !!x.conta; $('xSair').hidden = !x.conta; $('xRedirect').textContent = x.redirect;
+}
+$('xLogin').onclick = async () => { const r = await (await api('x-login')).json(); avisar(r.ok ? 'Abrindo o login do X no seu navegador…' : r.erro); };
+$('xSair').onclick = () => api('x-sair').then(() => avisar('X desconectado.'));
+
 // ---------------------------------------------------------------- Jarvimp (bot do chat)
-let JV = {};
+let JV = {}, JV_TELAS = 0;
+// diagnóstico: diz na hora por que ele não responde ou não aparece
+function diagnosticoJarvimp(telas) {
+  if (typeof telas === 'number') JV_TELAS = telas;
+  const l = (ok, sim, nao) => `<div class="${ok ? 'sim' : 'nao'}">${ok ? '✔ ' + sim : '⚠ ' + nao}</div>`;
+  $('jvDiag').innerHTML = l(JV.ativo, 'Ligado', 'Desligado: marque "Jarvimp ligado"') +
+    l(JV.conta, 'Conta da Twitch conectada: responde no chat', 'Conta da Twitch não conectada: ele aparece na tela, mas não escreve no chat') +
+    l(JV_TELAS, `Na tela do OBS (${JV_TELAS} ${JV_TELAS === 1 ? 'fonte aberta' : 'fontes abertas'})`, 'Nenhuma fonte do Jarvimp aberta no OBS: copie o link "Jarvimp na tela" (aba Conexões)');
+}
 function mostrarJarvimp(j) {
-  if (!j) return; JV = j;
+  if (!j) return; JV = j; diagnosticoJarvimp();
   $('jvAtivo').checked = !!j.ativo;
   document.querySelectorAll('#jvModo button').forEach(b => b.classList.toggle('on', b.dataset.v === j.modo));
   $('jvModoDica').innerHTML = j.modo === 'ia'

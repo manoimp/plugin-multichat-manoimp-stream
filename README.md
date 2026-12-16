@@ -9,7 +9,7 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 
 ## O que ele faz
 
-- **Um chat só** para Twitch, YouTube e Kick, com o ícone da plataforma, as etiquetas MEMBRO, MOD e DONO, e os emotes de cada site.
+- **Um chat só** para Twitch, YouTube, Kick e X, com o ícone da plataforma, o nome da pessoa sempre em preto no amarelinho, as etiquetas MEMBRO, MOD e DONO, e os emotes de cada site.
 - **Alertas no meio do chat**: novo membro, sub presenteado, raid, bits, Super Chat, Kicks e doações, cada um com o valor e a mensagem.
 - **Fixar mensagem**: um clique na doca e ela aparece grande na live, com animação. **TIRAR** remove.
 - **Menções em destaque**: quem marca o canal (`@mano_imp`, `@manoimp` ou o @ de qualquer canal configurado) aparece em vermelho, com uma borda de neon acesa, no chat da live e na doca.
@@ -35,7 +35,7 @@ Na engrenagem da doca, a aba **Aparência** muda o visual da live na hora, com u
 
 - **8 paletas prontas** (Mano Imp, Roxo, Verde, Azul, Rosa, Ouro, Noturno, Gelo) ou **qualquer cor**: principal, texto sobre ela, balão, texto do balão, etiqueta do nome, texto da etiqueta e o **neon das menções**.
 - **Fontes** dos títulos e das mensagens, com a opção de títulos em **MAIÚSCULAS**.
-- **Tamanho** do chat e da mensagem fixada, e **cantos arredondados**.
+- **Tamanho** do chat (em todos os estilos), da mensagem fixada, do contador e do Jarvimp, e **cantos arredondados**.
 - **Posição** no modo Completo: chat à esquerda ou à direita, fixada em cima ou embaixo. Para posição livre, use duas fontes, uma em "Só o chat" e outra em "Só a mensagem fixada".
 - **Nomes**: o nome no topo da doca e o texto da etiqueta das menções (ex.: `@ MARCOU O IMP`).
 - **Restaurar aparência padrão** volta ao visual original.
@@ -55,7 +55,7 @@ Quando alguém escreve **"Jarvimp"** no chat da Twitch (ex.: *"Jarvimp, tem !dis
 | **Só o bot** | diz se um comando existe e o que ele faz, sugere o comando certo pela palavra ("cadê o discord?" → `!discord`) e lista os comandos | grátis |
 | **Bot + IA** | tudo do modo bot e também **conversa** com a voz do canal, usando o Claude, da Anthropic | centavos por resposta, pagos na sua conta da Anthropic |
 
-**Na tela:** com a fonte `http://127.0.0.1:8815/jarvimp` (640×420), a lanterninha 3D entra pelo canto **acesa**, pensa, responde num balão e, quando a conversa acaba, **comemora, dá tchau e sai**. No chat, as respostas dele aparecem com o **ícone exclusivo** do Jarvimp.
+**Na tela:** com a fonte `http://127.0.0.1:8815/jarvimp` (1920×1080, em cima da cena), a lanterninha 3D entra pelo canto **acesa**, pensa, responde num balão e, quando a conversa acaba, **comemora, dá tchau e sai**. No chat, as respostas dele aparecem com o **ícone exclusivo** do Jarvimp.
 
 ![Doca: aba Jarvimp](docs/prints/doca-jarvimp.png) ![Jarvimp dando tchau](docs/prints/jarvimp-tchau.png)
 
@@ -73,6 +73,10 @@ Quando alguém escreve **"Jarvimp"** no chat da Twitch (ex.: *"Jarvimp, tem !dis
    - se o modelo recusar uma resposta por segurança, a Anthropic tenta outro sozinha (server-side fallback).
 6. **Ligue o Jarvimp** e use **Testar** para ver uma resposta sem escrever no chat.
 
+### Ele não aparece?
+
+O quadro no topo da aba JARVIMP mostra na hora o que falta: se ele está **ligado**, se a **conta da Twitch** está conectada (sem ela, aparece na tela mas não escreve no chat) e se existe uma **fonte dele aberta no OBS**. Ele fica escondido até alguém chamar; o botão **Testar** faz ele entrar na tela.
+
 ### Segurança
 
 - **Espera por pessoa** (ajustável) e no máximo 8 respostas por minuto, para não floodar.
@@ -86,10 +90,10 @@ Na doca, aba **Conexões → Links para o OBS**, escolha o formato (**Completo, 
 
 | Formato | Link | Tamanho |
 |---|---|---|
-| Completo: total + cada plataforma | `http://127.0.0.1:8815/contador` | 620×120 |
-| Só o total | `http://127.0.0.1:8815/contador?modo=total` | 300×120 |
-| Vertical | `http://127.0.0.1:8815/contador?modo=vertical` | 200×300 |
-| Linha: faixa fina, tudo lado a lado | `http://127.0.0.1:8815/contador?modo=linha` | 560×56 |
+| Completo: total + cada plataforma | `http://127.0.0.1:8815/contador` | 760×120 |
+| Só o total | `http://127.0.0.1:8815/contador?modo=total` | 320×120 |
+| Vertical | `http://127.0.0.1:8815/contador?modo=vertical` | 210×340 |
+| Linha: faixa fina, tudo lado a lado | `http://127.0.0.1:8815/contador?modo=linha` | 640×60 |
 
 `&rotulo=TEXTO` troca o "AO VIVO" (ex.: `&rotulo=ASSISTINDO AGORA`).
 
@@ -152,6 +156,7 @@ Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (feito para o 33)
 | Twitch | chat IRC, sem login | mensagens, emotes, subs, gifts, bits, raids, apagadas |
 | YouTube | chat da página da live, sem cota de API | mensagens, emojis, Super Chat, Super Sticker, membros, presentes |
 | Kick | chat do site (não oficial), sem login | mensagens, emotes, subs, gifts, Kicks, raids, apagadas |
+| X (Twitter) | API oficial, com o login da conta (opcional, **paga por uso**) | mensagens da live, mensagens apagadas e audiência |
 | Streamlabs | Socket API (Token de Socket API) | doações |
 | StreamElements | Astro (Token JWT) | gorjetas |
 | LivePix | API v2 (Client ID e Client Secret), consulta a cada 5 s | doações |
@@ -172,6 +177,16 @@ Os tokens ficam em `%APPDATA%\obs-studio\plugin_config\plugin-multichat-manoimp\
 
 > A leitura da Kick usa a conexão que o próprio site da Kick usa. Se a Kick mudar isso, a bolinha dela na doca avisa, e basta uma atualização do plugin.
 
+### X (Twitter): como ligar
+
+A API do X é **paga por uso**, com créditos comprados por você no console deles. Coloque um limite de gasto.
+
+1. Em **console.x.com**, crie um app e coloque a Callback URL `http://127.0.0.1:8815/auth/x`.
+2. Na doca, aba **Conexões → X**, cole o **Client ID**, o **Client Secret** e o **Bearer Token** (o Bearer é usado só pelo chat) e salve.
+3. Clique em **Conectar conta do X** e autorize na página oficial.
+
+A audiência e o chat entram quando a live começa. Para poupar créditos, o plugin consulta a cada 1 minuto ao vivo e a cada 3 minutos fora do ar.
+
 ## Vale um Café? (apoie o projeto)
 
 O **Impstudio × MULTICHAT** é gratuito. No topo da doca, o botão de **café** abre uma janelinha (que fecha no X) com as formas de apoiar: **Pix** (QR Code), **StreamLabs**, **PayPal**, **membro do canal no YouTube**, inscrição no YouTube e follow na Twitch. Apoiar não é obrigatório, e todo apoio volta para o projeto.
@@ -189,6 +204,7 @@ Toda vez que o OBS abre (e a cada 6 horas), o plugin confere se há uma versão 
 ```
 servidor/          servidor (Node) + doca e overlays em HTML
   server.js        conectores, menções, audiência, atualização e API local
+  x.js             audiência e chat do X
   jarvimp.js       o bot do chat (comandos, login da Twitch, IA pelo SDK oficial da Anthropic)
   public/          doca.html, overlay.html, contador.html, jarvimp.html, comum.js, a lanterninha 3D e fontes embutidas
 src/               plugin em C++ (liga o servidor, cria a doca, registra a fonte e o menu)
