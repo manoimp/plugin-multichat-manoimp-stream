@@ -25,6 +25,7 @@ License, or (at your option) any later version.
 #include <QDesktopServices>
 #include <QUrl>
 #include <QTimer>
+#include <QPointer>
 
 #include "browser-panel.hpp"
 
@@ -46,7 +47,7 @@ OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "pt-BR")
 #define CREDITO "Desenvolvido pelo Impstudio através de codificação de IA"
 
 static QCef *g_cef = nullptr;
-static QCefWidget *g_doca = nullptr;
+static QPointer<QCefWidget> g_doca;
 
 /* ------------------------------------------------------------------ servidor (Node) */
 #ifdef _WIN32
@@ -140,6 +141,40 @@ static void parar_servidor(void) {}
 #endif
 
 /* ------------------------------------------------------------------ doca */
+#ifdef _WIN32
+static BOOL CALLBACK achar_navegador(HWND h, LPARAM destino)
+{
+	wchar_t classe[64] = {};
+	GetClassNameW(h, classe, 63);
+	if (wcscmp(classe, L"CefBrowserWindow") != 0)
+		return TRUE;
+	*reinterpret_cast<HWND *>(destino) = h;
+	return FALSE;
+}
+
+/* Ao encaixar a doca, a janela do navegador pode nascer deslocada dentro dela. O obs-browser só ajusta o tamanho
+   (SWP_NOMOVE), nunca a posição: a doca ficava desenhada fora do lugar. Aqui ela volta para o canto (0,0). */
+static void alinhar_doca(void)
+{
+	if (!g_doca || !g_doca->isVisible())
+		return;
+	HWND nav = nullptr;
+	EnumChildWindows(reinterpret_cast<HWND>(g_doca->winId()), achar_navegador, reinterpret_cast<LPARAM>(&nav));
+	HWND pai = nav ? GetParent(nav) : nullptr;
+	if (!pai)
+		return;
+	RECT r = {};
+	POINT canto = {0, 0};
+	GetWindowRect(nav, &r);
+	ClientToScreen(pai, &canto);
+	if (r.left == canto.x && r.top == canto.y)
+		return;
+	SetWindowPos(nav, nullptr, 0, 0, 0, 0,
+		     SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+	obs_log(LOG_INFO, "doca realinhada (estava %ld,%ld fora do lugar)", r.left - canto.x, r.top - canto.y);
+}
+#endif
+
 static void criar_doca(void)
 {
 	if (g_doca)
@@ -156,7 +191,12 @@ static void criar_doca(void)
 	auto *janela = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 	g_doca = g_cef->create_widget(janela, BASE_URL "/doca");
 	g_doca->setMinimumSize(320, 360);
-	obs_frontend_add_dock_by_id(DOCA_ID, obs_module_text("Doca.Titulo"), g_doca);
+	obs_frontend_add_dock_by_id(DOCA_ID, obs_module_text("Doca.Titulo"), g_doca.data());
+#ifdef _WIN32
+	auto *vigia = new QTimer(g_doca);
+	QObject::connect(vigia, &QTimer::timeout, []() { alinhar_doca(); });
+	vigia->start(400);
+#endif
 }
 
 // espera o servidor subir (até ~6 s) antes de abrir a doca, sem travar o OBS
