@@ -208,6 +208,11 @@
   .jv-diag { font-size: 11.5px; line-height: 1.5; background: #1c1a1c; padding: 8px 10px; margin-bottom: 10px; }
   .jv-diag .sim { color: #6ee08f; } .jv-diag .nao { color: #ffb14a; }
 
+  /* parte ainda em produção: aparece apagada e não aceita clique */
+  .em-prod { display: inline-block; background: #ffb14a; color: #050403; font: 800 9px/1 Poppins; letter-spacing: .1em; padding: 4px 6px 3px; margin-left: 4px; vertical-align: 1px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  fieldset:disabled { opacity: .35; filter: grayscale(1); pointer-events: none; user-select: none; }
+
   /* copiar links */
   .copiar-mini { width: 30px; height: 30px; display: grid; place-items: center; background: #262426; color: var(--gelo); flex: none; }
   .copiar-mini:hover { background: var(--verm); color: var(--tp); } .copiar-mini svg { width: 15px; height: 15px; }
@@ -293,16 +298,19 @@
   <div class="secao">AUDIÊNCIA · pessoas assistindo agora (o YouTube já vem sozinho)</div>
   <label><span id="iTw2"></span><input id="cTwId" type="password" autocomplete="off" placeholder="Client ID da Twitch"><button class="apagar" data-k="twitchApp" title="Desligar">×</button></label>
   <label><span style="width:16px"></span><input id="cTwSec" type="password" autocomplete="off" placeholder="Client Secret da Twitch"></label>
-  <div class="dica">dev.twitch.tv/console → <b>Register Your Application</b> (OAuth Redirect: http://localhost, categoria: Broadcaster Suite) → copie o Client ID e gere um <b>New Secret</b></div>
+  <div class="dica">dev.twitch.tv/console → <b>Register Your Application</b> (OAuth Redirect: <b>http://localhost:8815/auth/twitch</b>, categoria: Broadcaster Suite, tipo: Confidential) → copie o Client ID e gere um <b>New Secret</b></div>
   <label><span id="iKk2"></span><input id="cKkAppId" type="password" autocomplete="off" placeholder="Client ID da Kick"><button class="apagar" data-k="kickApp" title="Desligar">×</button></label>
   <label><span style="width:16px"></span><input id="cKkAppSec" type="password" autocomplete="off" placeholder="Client Secret da Kick"></label>
   <div class="dica">kick.com → Configurações → <b>Developer</b> → Create App (Redirect: http://localhost) → copie o Client ID e o Client Secret</div>
-  <div class="secao">X (TWITTER) · audiência e chat da live</div>
+  <div class="secao">X (TWITTER) · audiência e chat da live <span class="em-prod" id="xProd">EM PRODUÇÃO</span></div>
+  <div class="dica" id="xAviso">A integração com o X ainda está sendo preparada e chega numa próxima atualização. Por enquanto não precisa preencher nada.</div>
+  <fieldset id="xCampos" disabled>
   <div class="jv-conta"><span id="xConta">Não conectada</span><button class="btn verm" id="xLogin">Conectar conta do X</button><button class="btn" id="xSair" hidden>Desconectar</button></div>
   <label><span id="iX"></span><input id="cXId" type="password" autocomplete="off"><button class="apagar" data-k="xApp" title="Desligar">×</button></label>
   <label><span style="width:16px"></span><input id="cXSec" type="password" autocomplete="off"></label>
   <label><span style="width:16px"></span><input id="cXBearer" type="password" autocomplete="off"></label>
   <div class="dica"><b>console.x.com</b> → crie um app → copie o <b>Client ID</b>, o <b>Client Secret</b> e o <b>Bearer Token</b> (o Bearer é só para o chat). Em Callback URL coloque <b id="xRedirect">http://127.0.0.1:8815/auth/x</b>. Salve e clique em Conectar. A API do X é <b>paga por uso</b>: coloque um limite de gasto no console.</div>
+  </fieldset>
   <button class="btn verm" id="bSalvar">Salvar e reconectar</button>
   <div class="secao">LINKS PARA O OBS · Fonte de Navegador (clique em copiar e cole no OBS)</div>
   <div class="links-lista">
@@ -680,6 +688,7 @@ $('attPagina').onclick = async () => { const ok = await copiarTexto(ATT?.pagina 
 $('iX').innerHTML = ICONE.x;
 function mostrarX(x) {
   if (!x) return;
+  $('xCampos').disabled = x.emProducao; $('xProd').hidden = $('xAviso').hidden = !x.emProducao;
   $('xConta').textContent = x.conta ? 'Conectada: @' + x.conta.login : (x.temApp ? 'Não conectada' : 'Preencha o app abaixo e salve');
   $('xConta').classList.toggle('ok', !!x.conta); $('xLogin').hidden = !!x.conta; $('xSair').hidden = !x.conta; $('xRedirect').textContent = x.redirect;
 }

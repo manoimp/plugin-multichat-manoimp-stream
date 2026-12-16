@@ -661,6 +661,7 @@ const EXEMPLOS = [
 ];
 let ex = 0;
 function simular() {
+  if (EXEMPLOS[ex % EXEMPLOS.length][0] === 'x' && !x.LIGADO) ex++;       // X em produção: sem exemplo dele
   const [plat, tipo, user, a, papel, alerta, extra] = EXEMPLOS[ex++ % EXEMPLOS.length];
   if (tipo === 'doacao') return novaDoacao(plat, '', user, a, extra);
   if (tipo === 'msg') novaMsg({ plat, tipo, user, papel, partes: [{ t: 'texto', v: a }] });
@@ -715,6 +716,7 @@ const server = http.createServer(async (req, res) => {
     }
     else if (acao === 'jarvimp-sair') jarvimp.desconectar();
     else if (acao === 'x-login') {
+      if (!x.LIGADO) return json(res, { ok: false, erro: 'A integração com o X está em produção.' });
       if (!cfg.xClientId) return json(res, { ok: false, erro: 'Preencha antes o Client ID do app do X e salve.' });
       require('child_process').spawn('explorer.exe', [`http://127.0.0.1:${cfg.porta}/auth/x/iniciar`], { detached: true, stdio: 'ignore' }).unref();
     }
@@ -768,6 +770,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(302, { Location: jarvimp.urlLogin() }); return res.end();
   }
   if (p === '/auth/x/iniciar') {
+    if (!x.LIGADO) { res.writeHead(404); return res.end(); }
     if (!cfg.xClientId) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Preencha o app do X na doca (aba Conexões).'); }
     res.writeHead(302, { Location: x.urlLogin() }); return res.end();
   }
@@ -833,9 +836,9 @@ server.listen(cfg.porta, '127.0.0.1', () => {
   log(`  Overlay (live):   http://127.0.0.1:${cfg.porta}/overlay`);
   if (process.argv.includes('--demo')) {
     // modo demonstração (prints e testes do visual): não conecta em nada, só mensagens de exemplo
-    Object.assign(audiencia, { twitch: 412, youtube: 1287, kick: 156, x: 93 });
+    Object.assign(audiencia, { twitch: 412, youtube: 1287, kick: 156, ...(x.LIGADO && { x: 93 }) });
     Object.assign(status, { twitch: 'conectado: #manoimp', youtube: 'conectado: live', kick: 'conectado: mano_imp',
-      streamlabs: 'conectado', streamelements: 'conectado', livepix: 'conectado', x: 'conectado' });
+      streamlabs: 'conectado', streamelements: 'conectado', livepix: 'conectado', ...(x.LIGADO && { x: 'conectado' }) });
     // canais de exemplo só na memória (nada é salvo), para as menções de exemplo acenderem
     Object.assign(cfg, { twitch: cfg.twitch || 'manoimp', youtube: cfg.youtube || '@manoimp', kick: cfg.kick || 'mano_imp' });
     for (let i = 0; i < EXEMPLOS.length; i++) simular();

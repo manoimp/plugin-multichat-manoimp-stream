@@ -8,6 +8,9 @@
 'use strict';
 const crypto = require('crypto');
 const API = 'https://api.x.com/2/';
+// EM PRODUÇÃO: enquanto for false, nada chama o X (nem login, nem audiência, nem chat) e a doca mostra o aviso.
+// Para ligar de novo basta true; chaves já salvas continuam guardadas.
+const LIGADO = false;
 
 module.exports = function criarX(ctx) {
   const { cfg, salvarCfg, enviar, novaMsg, esconder, setStatus, log, porta } = ctx;
@@ -16,7 +19,7 @@ module.exports = function criarX(ctx) {
   let proxima = 0, ultima = null;           // ritmo das consultas
   let fluxo = null, tent = 0, religar = null, querChat = false;
 
-  const publico = () => ({ temApp: !!cfg.xClientId, conta: cfg.xConta || null, temBearer: !!cfg.xBearer, redirect: REDIRECT });
+  const publico = () => ({ emProducao: !LIGADO, temApp: !!cfg.xClientId, conta: cfg.xConta || null, temBearer: !!cfg.xBearer, redirect: REDIRECT });
   const avisar = () => enviar({ tipo: 'x-config', x: publico() });
 
   function urlLogin() {
@@ -46,6 +49,7 @@ module.exports = function criarX(ctx) {
   const motivo = s => ({ 401: 'login expirou, conecte de novo', 402: 'sem créditos na API do X', 403: 'o app ou a conta não tem acesso às lives', 429: 'muitas consultas, tentando depois' }[s] || 'o X respondeu ' + s);
 
   async function concluirLogin(code, state) {
+    if (!LIGADO) throw new Error('a integração com o X está em produção');
     if (!login || !state || state !== login.state) throw new Error('login fora de ordem: tente de novo pela doca');
     const { verificador } = login; login = null;
     await token({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, code_verifier: verificador });
@@ -62,7 +66,7 @@ module.exports = function criarX(ctx) {
   }
 
   async function audiencia() {              // chamada a cada 30 s pelo servidor; respeita o ritmo próprio
-    if (!cfg.xConta || !cfg.xUserToken) { ultima = null; return null; }
+    if (!LIGADO || !cfg.xConta || !cfg.xUserToken) { ultima = null; return null; }
     if (Date.now() < proxima) return ultima;
     proxima = Date.now() + 180000;
     const r = await pedir('broadcasts?max_results=10&broadcast.fields=id,state,total_watching');
@@ -113,6 +117,6 @@ module.exports = function criarX(ctx) {
   function desligarChat() { querChat = false; clearTimeout(religar); if (fluxo) fluxo.abort(); fluxo = null; tent = 0; }
   function mudouConfig() { desligarChat(); proxima = 0; avisar(); }
 
-  if (cfg.xConta) setStatus('x', 'conectado: @' + cfg.xConta.login);
-  return { publico, urlLogin, concluirLogin, desconectar, audiencia, mudouConfig, evento, REDIRECT };
+  if (LIGADO && cfg.xConta) setStatus('x', 'conectado: @' + cfg.xConta.login);
+  return { LIGADO, publico, urlLogin, concluirLogin, desconectar, audiencia, mudouConfig, evento, REDIRECT };
 };

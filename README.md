@@ -9,7 +9,7 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 
 ## O que ele faz
 
-- **Um chat só** para Twitch, YouTube, Kick e X, com o ícone da plataforma, o nome da pessoa sempre em preto no amarelinho, as etiquetas MEMBRO, MOD e DONO, e os emotes de cada site.
+- **Um chat só** para Twitch, YouTube e Kick (X em produção), com o ícone da plataforma, o nome da pessoa sempre em preto no amarelinho, as etiquetas MEMBRO, MOD e DONO, e os emotes de cada site.
 - **Alertas no meio do chat**: novo membro, sub presenteado, raid, bits, Super Chat, Kicks e doações, cada um com o valor e a mensagem.
 - **Fixar mensagem**: um clique na doca e ela aparece grande na live, com animação. **TIRAR** remove.
 - **Menções em destaque**: quem marca o canal (`@mano_imp`, `@manoimp` ou o @ de qualquer canal configurado) aparece em vermelho, com uma borda de neon acesa, no chat da live e na doca.
@@ -156,7 +156,7 @@ Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (feito para o 33)
 | Twitch | chat IRC, sem login | mensagens, emotes, subs, gifts, bits, raids, apagadas |
 | YouTube | chat da página da live, sem cota de API | mensagens, emojis, Super Chat, Super Sticker, membros, presentes |
 | Kick | chat do site (não oficial), sem login | mensagens, emotes, subs, gifts, Kicks, raids, apagadas |
-| X (Twitter) | API oficial, com o login da conta (opcional, **paga por uso**) | mensagens da live, mensagens apagadas e audiência |
+| X (Twitter) | **em produção** | aparece desabilitado na doca até ficar pronto |
 | Streamlabs | Socket API (Token de Socket API) | doações |
 | StreamElements | Astro (Token JWT) | gorjetas |
 | LivePix | API v2 (Client ID e Client Secret), consulta a cada 5 s | doações |
@@ -168,7 +168,7 @@ Requisitos: Windows 10/11 64 bits e OBS Studio 30 ou mais novo (feito para o 33)
 
 **Audiência (pessoas assistindo agora):**
 - **YouTube**: automático, lido da mesma página da live que o chat usa.
-- **Twitch**: app grátis em dev.twitch.tv/console → Register Your Application (OAuth Redirect `http://localhost`) → Client ID e New Secret.
+- **Twitch**: app grátis em dev.twitch.tv/console → Register Your Application (OAuth Redirect `http://localhost:8815/auth/twitch`, o mesmo do Jarvimp) → Client ID e New Secret.
 - **Kick**: app grátis em kick.com → Configurações → Developer → Create App → Client ID e Client Secret.
 
 As duas usam as APIs oficiais. O total soma as plataformas que estão ao vivo.
@@ -177,15 +177,9 @@ Os tokens ficam em `%APPDATA%\obs-studio\plugin_config\plugin-multichat-manoimp\
 
 > A leitura da Kick usa a conexão que o próprio site da Kick usa. Se a Kick mudar isso, a bolinha dela na doca avisa, e basta uma atualização do plugin.
 
-### X (Twitter): como ligar
+### X (Twitter): em produção
 
-A API do X é **paga por uso**, com créditos comprados por você no console deles. Coloque um limite de gasto.
-
-1. Em **console.x.com**, crie um app e coloque a Callback URL `http://127.0.0.1:8815/auth/x`.
-2. Na doca, aba **Conexões → X**, cole o **Client ID**, o **Client Secret** e o **Bearer Token** (o Bearer é usado só pelo chat) e salve.
-3. Clique em **Conectar conta do X** e autorize na página oficial.
-
-A audiência e o chat entram quando a live começa. Para poupar créditos, o plugin consulta a cada 1 minuto ao vivo e a cada 3 minutos fora do ar.
+A audiência e o chat do X ainda estão sendo preparados. Na doca, a seção do X aparece **desabilitada**, com o aviso **EM PRODUÇÃO**, e o plugin não faz nenhuma chamada à API do X.
 
 ## Vale um Café? (apoie o projeto)
 
@@ -204,7 +198,7 @@ Toda vez que o OBS abre (e a cada 6 horas), o plugin confere se há uma versão 
 ```
 servidor/          servidor (Node) + doca e overlays em HTML
   server.js        conectores, menções, audiência, atualização e API local
-  x.js             audiência e chat do X
+  x.js             audiência e chat do X (em produção: desligado por LIGADO = false)
   jarvimp.js       o bot do chat (comandos, login da Twitch, IA pelo SDK oficial da Anthropic)
   public/          doca.html, overlay.html, contador.html, jarvimp.html, comum.js, a lanterninha 3D e fontes embutidas
 src/               plugin em C++ (liga o servidor, cria a doca, registra a fonte e o menu)
