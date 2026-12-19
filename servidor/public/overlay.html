@@ -36,6 +36,10 @@
   .c img.ico-jarvimp { display: inline-block; height: calc(var(--tl) + 3px); width: auto; margin: 0 6px 0 0; vertical-align: -4px; border-radius: 3px; }
   .m.bot .meta { background: var(--principal); } .m.bot .nome { color: var(--texto-principal); }
   .m .meta svg { width: 22px; height: 22px; display: block; padding: 2px; background: #F2F2F2; border-radius: 4px; } /* ícone sempre legível, em qualquer cor de etiqueta */
+  .canal { display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; border-radius: 50%; background: #9146FF; color: #fff; font: 800 11px/1 Poppins; }
+  .canal img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .m .meta .canal { width: 26px; height: 26px; margin: -2px 0; }
+  .card .etq .canal { width: 34px; height: 34px; font-size: 16px; }
   .m .nome { font: 800 20px/1 var(--fonte-texto); letter-spacing: .04em; color: var(--texto-nick); }
   .m .tag.membro { background: var(--principal); color: var(--texto-principal); }
   .m .tag { font: 800 11px/1 var(--fonte-texto); letter-spacing: .1em; background: var(--balao); color: var(--texto-balao); padding: 4px 5px 3px; border-radius: calc(var(--raio) / 2); }
@@ -111,6 +115,7 @@
     font: 500 var(--tl)/1.32 var(--fonte-texto); color: var(--texto-balao); border-radius: var(--raio);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; animation: mi-chega .55s cubic-bezier(.16,1,.3,1) both; }
   .c svg { display: inline-block; height: calc(var(--tl) + 1px); width: auto; margin: 0 6px 0 0; vertical-align: -2px; }
+  .c .canal { width: calc(var(--tl) + 5px); height: calc(var(--tl) + 5px); margin-right: 6px; vertical-align: -5px; }
   .c b { font-weight: 700; margin-right: 4px; }
   .c b.nick { display: inline-block; background: var(--nick); color: var(--texto-nick); padding: 0 .42em; margin-right: .42em; line-height: 1.3; border-radius: calc(var(--raio) / 2); }
   .c .emote { height: calc(var(--tl) + 3px); vertical-align: middle; }
@@ -188,7 +193,7 @@ function itemCompacto(m) {
     d.innerHTML = `${ICONE[m.plat]}<b>${tit}</b>${m.partes?.length ? htmlPartes(m.partes) : ''}`;
   } else {
     d.className = 'c' + (m.mencao ? ' mencao' : '');
-    d.innerHTML = `${ICONE[m.plat]}<b class="${m.bot ? '' : 'nick'}">${esc(m.user)}</b>${htmlPartes(m.partes)}`;
+    d.innerHTML = `${ICONE[m.plat]}${icoCanal(m)}<b class="${m.bot ? '' : 'nick'}">${esc(m.user)}</b>${htmlPartes(m.partes)}`;
   }
   return d;
 }
@@ -207,7 +212,7 @@ function item(m) {
     const tag = (m.mencao ? `<span class="tag marcou">${esc(VISUAL.textoMencao || '@ MARCOU O CANAL')}</span>` : '') +
       (m.papel?.membro ? '<span class="tag membro">MEMBRO</span>' : '') +
       (m.papel?.dono ? '<span class="tag">DONO</span>' : m.papel?.mod ? '<span class="tag">MOD</span>' : '');
-    d.innerHTML = `<div class="meta">${ICONE[m.plat]}<span class="nome">${esc(m.user)}</span>${tag}</div><div class="msg">${htmlPartes(m.partes)}</div>`;
+    d.innerHTML = `<div class="meta">${ICONE[m.plat]}${icoCanal(m)}<span class="nome">${esc(m.user)}</span>${tag}</div><div class="msg">${htmlPartes(m.partes)}</div>`;
   }
   return d;
 }
@@ -240,7 +245,7 @@ function mostrarFixada(m) {
     c.className = 'card entra';
     const txt = m.tipo === 'alerta' ? esc(m.titulo) : htmlPartes(m.partes);
     const n = (m.tipo === 'alerta' ? m.titulo : m.texto || '').length;
-    c.innerHTML = `<div class="etq">${ICONE[m.plat]}<span class="nome">${esc(m.user)}</span></div><div class="bloco"><div class="txt" style="--tam:${tamanho(n)}px">${txt}</div></div>`;
+    c.innerHTML = `<div class="etq">${ICONE[m.plat]}${icoCanal(m)}<span class="nome">${esc(m.user)}</span></div><div class="bloco"><div class="txt" style="--tam:${tamanho(n)}px">${txt}</div></div>`;
     fixada.appendChild(c);
   };
   if (atual) { atual.classList.remove('entra'); atual.classList.add('sai'); setTimeout(mostrar, 380); } else mostrar();
@@ -268,10 +273,11 @@ conectar(ev => {
   }
   if (ev.tipo === 'estado') {
     MAX = ev.cfg?.maxChat || 12;
-    aplicarVisual(ev.cfg?.visual);
+    aplicarVisual(ev.cfg?.visual); aplicarCollab(ev.collab);
     chat.innerHTML = ''; ev.msgs.slice(-MAX).forEach(m => adicionar(m, false));
     fixada.innerHTML = ''; mostrarFixada(ev.fixada);
   } else if (ev.tipo === 'msg') adicionar(ev.msg);
+  else if (ev.tipo === 'collab') aplicarCollab(ev.collab);
   else if (ev.tipo === 'fixar') mostrarFixada(ev.msg);
   else if (ev.tipo === 'esconder') tirar(chat.querySelector(`[data-id="${CSS.escape(ev.id)}"]`));
   else if (ev.tipo === 'config') {

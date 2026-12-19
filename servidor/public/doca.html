@@ -50,6 +50,15 @@
   .m .ico img.ico-jarvimp { width: 18px; height: 18px; border-radius: 4px; margin: -1px; }
   .m.bot { background: color-mix(in srgb, #ff8a2a 10%, #121112); border-left-color: #ff8a2a; } .m .ico svg { width: 16px; height: 16px; }
   .m .corpo { min-width: 0; flex: 1; word-wrap: break-word; }
+  .canal { display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; border-radius: 50%; background: #9146FF; color: #fff; font: 800 11px/1 Poppins; }
+  .canal img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .m .canal { width: 20px; height: 20px; margin-right: 5px; vertical-align: -5px; }
+  .collab { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 8px 10px 0; padding: 7px 9px; background: #1c1a1c; border-left: 3px solid #9146FF; }
+  .collab[hidden], .m.fora-do-filtro { display: none; }
+  .collab b { font: 800 9px/1 Poppins; letter-spacing: .12em; color: var(--cinza); margin-right: 3px; }
+  .collab button { display: inline-flex; align-items: center; gap: 5px; max-width: 150px; background: #2a272a; color: var(--gelo); font: 600 11px/1.2 Poppins; padding: 3px 8px 3px 4px; }
+  .collab button.on { background: var(--verm); color: var(--tp); } .collab button.todos { padding-left: 8px; }
+  .collab button .canal { width: 18px; height: 18px; } .collab button i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .m .nome { font-weight: 700; margin-right: 6px; background: var(--nick, #FFE36E); color: var(--texto-nick, #050403); padding: 1px 6px; }
   .m.bot .nome { background: none; color: #ff8a2a; padding: 0; }
   .m .tag { display: inline-block; font: 800 9px/1 Poppins; letter-spacing: .08em; padding: 3px 4px 2px; margin-right: 4px; vertical-align: 1px; background: var(--gelo); color: var(--preto); }
@@ -414,6 +423,7 @@
 </div>
 <div class="aviso" id="aviso"></div>
 
+<div class="collab" id="collab" hidden></div>
 <div class="fixada" id="fixada">
   <div class="rot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3 21 8l-3 1-4 4 .5 4.5-1.5 1.5-4-4-5 5-1-1 5-5-4-4L5.5 9.5 10 10l4-4 1-3Z"/></svg>FIXADA NA LIVE · <span id="fixNome"></span></div>
   <div class="txt" id="fixTxt"></div>
@@ -447,15 +457,34 @@ function tags(p) {
   return (p?.dono ? '<span class="tag">DONO</span>' : '') + (p?.mod ? '<span class="tag mod">MOD</span>' : '') +
     (p?.membro ? '<span class="tag membro">MEMBRO</span>' : '') + (p?.vip ? '<span class="tag">VIP</span>' : '');
 }
+// Collab: faixa com os canais; um clique mostra só o chat daquele canal na doca (a tela da live não muda)
+let filtroCanal = '';
+const foraDoFiltro = d => !!filtroCanal && !d.classList.contains('alerta') && d.dataset.origem !== filtroCanal;
+function filtrarCanal(id) {
+  filtroCanal = id;
+  lista.querySelectorAll('.m').forEach(d => d.classList.toggle('fora-do-filtro', foraDoFiltro(d)));
+  mostrarCollab(); rolar(true);
+}
+function mostrarCollab(c) {
+  if (c) aplicarCollab(c);
+  const ids = c ? c.presentes || [] : mostrarCollab.ids || [];
+  mostrarCollab.ids = ids;
+  $('collab').hidden = !COLLAB.ativa;
+  if (filtroCanal && (!COLLAB.ativa || !ids.includes(filtroCanal))) return filtrarCanal('');
+  $('collab').innerHTML = '<b>EM COLLAB</b>' + `<button class="todos${filtroCanal ? '' : ' on'}" data-c="">Todos</button>` +
+    ids.map(i => `<button data-c="${esc(i)}" class="${filtroCanal === i ? 'on' : ''}" title="Ver só o chat deste canal">${icoCanal({ canal: i })}<i>${esc(COLLAB.canais[i].nome || 'Canal')}</i></button>`).join('');
+}
+$('collab').onclick = e => { const b = e.target.closest('button'); if (b) filtrarCanal(b.dataset.c); };
 function linha(m) {
   const d = document.createElement('div');
   d.className = 'm' + (m.tipo === 'alerta' ? ' alerta ' + m.plat : '') + (m.mencao ? ' mencao' : '') + (m.bot ? ' bot' : '') + (m.id === fixadaId ? ' e-fixada' : '');
-  d.dataset.id = m.id;
+  d.dataset.id = m.id; d.dataset.origem = m.canal || '';
+  d.classList.toggle('fora-do-filtro', foraDoFiltro(d));
   const acoes = `<div class="acoes"><button data-a="fixar" title="Fixar na live">${IC_FIXAR}</button><button data-a="esconder" title="Esconder da live">${IC_X}</button></div>`;
   if (m.tipo === 'alerta') {
     d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo"><span class="rot">${ROTULO_ALERTA[m.alerta] || 'ALERTA'}</span><span class="tit">${esc(m.titulo)}</span>${m.partes?.length ? '<div>' + htmlPartes(m.partes) + '</div>' : ''}</div>` + acoes;
   } else {
-    d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo">${m.mencao ? '<span class="tag marcou">@ VOCÊ</span>' : ''}${tags(m.papel)}<span class="nome">${esc(m.user)}</span>${htmlPartes(m.partes)}</div>` + acoes;
+    d.innerHTML = `<span class="ico">${ICONE[m.plat]}</span><div class="corpo">${m.mencao ? '<span class="tag marcou">@ VOCÊ</span>' : ''}${tags(m.papel)}${icoCanal(m)}<span class="nome">${esc(m.user)}</span>${htmlPartes(m.partes)}</div>` + acoes;
   }
   return d;
 }
@@ -515,9 +544,10 @@ conectar(ev => {
   if (ev.tipo === 'estado') {
     lista.querySelectorAll('.m').forEach(x => x.remove());
     fixadaId = ev.fixada?.id || null;
-    ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); mostrarAtualizacao(ev.atualizacao); mostrarX(ev.x); mostrarJarvimp(ev.jarvimp); diagnosticoJarvimp(ev.telasJarvimp); preencherJarvimpTextos(ev.cfg); rolar(true);
+    mostrarCollab(ev.collab); ev.msgs.forEach(adicionar); mostrarFixada(ev.fixada); mostrarStatus(ev.status); mostrarCfg(ev.cfg); mostrarAudiencia(ev.audiencia); mostrarAtualizacao(ev.atualizacao); mostrarX(ev.x); mostrarJarvimp(ev.jarvimp); diagnosticoJarvimp(ev.telasJarvimp); preencherJarvimpTextos(ev.cfg); rolar(true);
   } else if (ev.tipo === 'msg') adicionar(ev.msg);
   else if (ev.tipo === 'fixar') mostrarFixada(ev.msg);
+  else if (ev.tipo === 'collab') mostrarCollab(ev.collab);
   else if (ev.tipo === 'status') mostrarStatus(ev.status);
   else if (ev.tipo === 'audiencia') mostrarAudiencia(ev.audiencia);
   else if (ev.tipo === 'atualizacao') mostrarAtualizacao(ev.atualizacao);

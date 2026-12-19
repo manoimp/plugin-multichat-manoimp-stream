@@ -17,6 +17,7 @@ Chat da **Twitch**, do **YouTube** e da **Kick**, com as doações do **Streamla
 - **Doações** do Streamlabs, do StreamElements e do LivePix, sem alerta repetido: subs e bits vêm só das plataformas.
 - **Audiência ao vivo**: quantas pessoas estão assistindo em cada plataforma e o **total das três**, atualizado a cada 30 s na doca.
 - **Contador na tela**: a audiência como overlay, em 4 formatos (completo, só o total, vertical e em linha).
+- **Collab da Twitch (chat compartilhado)**: quando você está em collab, o Multichat percebe sozinho e coloca a **foto do canal** de onde veio cada mensagem antes do nome, na doca e na tela da live. Na doca, uma faixa mostra os canais e um clique filtra o chat de um deles. As fotos usam o app da Twitch da seção Audiência.
 - **Jarvimp, o bot do chat**: quem escreve "Jarvimp" no chat da Twitch recebe uma resposta. Ele diz se um comando existe e, no modo com IA, conversa com a voz do canal. Na tela, a lanterninha 3D entra acesa, responde num balão e dá tchau quando a conversa acaba. [Saiba mais](#jarvimp--o-bot-do-chat).
 - **Aparência do seu jeito**: paletas, cores, fontes, tamanhos, cantos e posição, com prévia ao vivo.
 - **Atualiza sozinho**: o ícone de atualizar pisca quando sai versão nova, e um clique instala.

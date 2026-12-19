@@ -20,6 +20,17 @@ function htmlPartes(partes) {
     ? `<img class="emote" src="${esc(p.url)}" alt="${esc(p.v)}">`
     : esc(p.v)).join('');
 }
+// Collab da Twitch: foto do canal de onde veio a mensagem, antes do nome (a foto pode chegar depois da mensagem)
+let COLLAB = { ativa: false, canais: {} };
+function miolosCanal(id) {
+  const c = COLLAB.canais[id] || {};
+  return c.foto ? `<img src="${esc(c.foto)}" alt="${esc(c.nome)}">` : esc((c.nome || '?')[0].toUpperCase());
+}
+const icoCanal = m => m.canal ? `<span class="canal" data-canal="${esc(m.canal)}" title="${esc(COLLAB.canais[m.canal]?.nome || '')}">${miolosCanal(m.canal)}</span>` : '';
+function aplicarCollab(c) {
+  COLLAB = { ativa: !!c?.ativa, canais: { ...COLLAB.canais, ...(c?.canais || {}) } };     // guarda os antigos: as mensagens deles ainda estão na tela
+  document.querySelectorAll('.canal[data-canal]').forEach(e => { e.innerHTML = miolosCanal(e.dataset.canal); e.title = COLLAB.canais[e.dataset.canal]?.nome || ''; });
+}
 // Tempo real por WebSocket: não gasta as 6 conexões HTTP que o navegador permite por endereço (ver server.js)
 function conectar(aoEvento) {
   const abrir = () => {

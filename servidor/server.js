@@ -143,6 +143,40 @@ function partesTwitch(texto, emotes) {
   if (i < cps.length) partes.push({ t: 'texto', v: cps.slice(i).join('') });
   return partes;
 }
+// Collab (chat compartilhado da Twitch): toda mensagem chega com o canal de origem em source-room-id.
+// Guardamos esse canal na mensagem e buscamos nome e foto dele na API oficial (app da seção Audiência).
+// canais = todos já vistos (as mensagens antigas continuam com a foto); presentes = os da collab de agora
+const collab = { ativa: false, canais: {}, presentes: [], espera: new Set(), timer: null };
+const collabPublica = () => ({ ativa: collab.ativa, canais: collab.canais, presentes: collab.presentes });
+const avisarCollab = () => enviar({ tipo: 'collab', collab: collabPublica() });
+async function buscarCanais() {
+  collab.timer = null;
+  const ids = [...collab.espera].slice(0, 100);
+  if (!ids.length || !cfg.twitchClientId || !cfg.twitchClientSecret) return;
+  try {
+    const r = await fetch('https://api.twitch.tv/helix/users?' + ids.map(i => 'id=' + i).join('&'),
+      { headers: { 'Client-Id': cfg.twitchClientId, Authorization: 'Bearer ' + await tokenApp('twitch') } });
+    if (r.status === 401) tokensApp.twitch = null;
+    if (!r.ok) throw new Error('resposta ' + r.status);
+    for (const u of (await r.json()).data || []) if (collab.canais[u.id]) Object.assign(collab.canais[u.id], { login: u.login, nome: u.display_name || u.login, foto: u.profile_image_url || '' });
+    ids.forEach(i => collab.espera.delete(i));
+    avisarCollab();
+  } catch (e) { log('collab: não li os canais:', e.message); collab.timer = setTimeout(buscarCanais, 60000); }
+}
+function canalDeOrigem(tags, meu) {              // id do canal de onde veio a mensagem (null = fora de collab)
+  const id = /^\d+$/.test(tags['source-room-id'] || '') ? tags['source-room-id'] : null;
+  let mudou = collab.ativa !== !!id;
+  if (mudou) { collab.ativa = !!id; collab.presentes = []; log(id ? 'collab: começou' : 'collab: terminou'); }
+  if (id && !collab.presentes.includes(id)) { collab.presentes.push(id); mudou = true; }
+  if (id && !collab.canais[id]) {
+    const proprio = id === tags['room-id'];
+    collab.canais[id] = { login: proprio ? meu : '', nome: proprio ? meu : '', foto: '', proprio };
+    collab.espera.add(id);
+    if (!collab.timer) collab.timer = setTimeout(buscarCanais, 150);      // junta vários canais num pedido só
+  }
+  if (mudou) avisarCollab();
+  return id;
+}
 function conectarTwitch() {
   clearTimeout(twitch.timer);
   if (twitch.ws) { twitch.ws.onclose = null; try { twitch.ws.close(); } catch {} twitch.ws = null; }
@@ -171,16 +205,18 @@ function conectarTwitch() {
       const cmd = cab[0];
       if (cmd === '366' || cmd === 'ROOMSTATE') { twitch.tent = 0; setStatus('twitch', 'conectado: #' + canal); }
       const user = tags['display-name'] || prefixo.split('!')[0];
-      const badges = tags.badges || '';
+      const badges = tags['source-badges'] ?? tags.badges ?? '';          // na collab: os selos da pessoa no canal de onde ela escreveu
       const papel = { mod: /moderator/.test(badges), membro: /subscriber|founder/.test(badges), dono: /broadcaster/.test(badges), vip: /vip/.test(badges) };
       if (cmd === 'PRIVMSG') {
         let texto = trailing, acao = false;
         if (texto.startsWith('\x01ACTION ')) { texto = texto.slice(8, -1); acao = true; }
         const login = prefixo.split('!')[0].toLowerCase();
         if (jarvimp && jarvimp.ecoDoBot(login, texto)) continue;       // a resposta do Jarvimp já entrou com o ícone dele
-        const base = { id: 'tw-' + (tags.id || Date.now()), plat: 'twitch', user, login, cor: tags.color || '', papel, partes: partesTwitch(texto, tags.emotes), acao };
-        if (tags.bits) novaMsg({ ...base, tipo: 'alerta', alerta: 'bits', titulo: `${user} mandou ${tags.bits} bits`, valor: tags.bits });
-        else { const m = { ...base, tipo: 'msg' }; novaMsg(m); if (jarvimp) jarvimp.aoChat(m).catch(e => log('Jarvimp:', e.message)); }
+        const origem = canalDeOrigem(tags, canal), deFora = !!origem && origem !== tags['room-id'];
+        const base = { id: 'tw-' + (tags.id || Date.now()), plat: 'twitch', user, login, cor: tags.color || '', papel, partes: partesTwitch(texto, tags.emotes), acao, ...(origem && { canal: origem }) };
+        // bits mandados no canal de outra pessoa não viram alerta aqui, e o Jarvimp só responde quem está no próprio canal
+        if (tags.bits && !deFora) novaMsg({ ...base, tipo: 'alerta', alerta: 'bits', titulo: `${user} mandou ${tags.bits} bits`, valor: tags.bits });
+        else { const m = { ...base, tipo: 'msg' }; novaMsg(m); if (jarvimp && !deFora) jarvimp.aoChat(m).catch(e => log('Jarvimp:', e.message)); }
       } else if (cmd === 'USERNOTICE') {
         const id = tags['msg-id'];
         const mapa = { sub: 'sub', resub: 'sub', subgift: 'gift', submysterygift: 'gift', raid: 'raid', anongiftpaidupgrade: 'sub', giftpaidupgrade: 'sub' };
@@ -683,7 +719,7 @@ const x = require('./x')({ cfg, salvarCfg, enviar, novaMsg, esconder, setStatus,
 const telasJarvimp = () => [...clientes].filter(c => c.tela === '/jarvimp').length;
 const avisarTelas = () => enviar({ tipo: 'telas', jarvimp: telasJarvimp() });
 
-const estadoInicial = () => ({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, atualizacao,
+const estadoInicial = () => ({ tipo: 'estado', msgs: msgs.filter(m => !m.oculta).slice(-80), fixada, status, audiencia, atualizacao, collab: collabPublica(),
   jarvimp: jarvimp.publico(), telasJarvimp: telasJarvimp(), x: x.publico(), cfg: cfgPublica() });
 // só as telas do próprio plugin falam com o servidor: um site aberto no navegador não lê o chat nem muda as configurações
 const LOCAIS = new Set([`127.0.0.1:${cfg.porta}`, `localhost:${cfg.porta}`]);
@@ -749,7 +785,7 @@ const server = http.createServer(async (req, res) => {
         } else cfg[k] = b[k];
       }
       salvarCfg();
-      if (antes.twitch !== cfg.twitch) conectarTwitch();
+      if (antes.twitch !== cfg.twitch) { Object.assign(collab, { ativa: false, presentes: [] }); avisarCollab(); conectarTwitch(); }
       if (antes.youtube !== cfg.youtube) conectarYoutube();
       if (antes.kick !== cfg.kick || antes.kickChatroomId !== cfg.kickChatroomId) conectarKick();
       if (antes.streamlabsToken !== cfg.streamlabsToken) conectarStreamlabs();
@@ -759,7 +795,7 @@ const server = http.createServer(async (req, res) => {
       jarvimp.avisarDoca();
       if (['xClientId', 'xClientSecret', 'xBearer'].some(k => antes[k] !== cfg[k])) { x.mudouConfig(); atualizarAudiencia(); }
       if (['twitchClientId', 'twitchClientSecret', 'kickClientId', 'kickClientSecret', 'twitch', 'kick'].some(k => antes[k] !== cfg[k])) {
-        tokensApp.twitch = null; tokensApp.kick = null; atualizarAudiencia();
+        tokensApp.twitch = null; tokensApp.kick = null; atualizarAudiencia(); buscarCanais();
       }
       enviar({ tipo: 'config', cfg: cfgPublica() });
     } else { res.writeHead(404); return res.end(); }
